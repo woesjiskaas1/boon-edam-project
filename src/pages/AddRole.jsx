@@ -6,7 +6,7 @@ import "../styles/add-employee.css";
 import "../styles/tag-picker.css";
 import "../styles/esco-search.css";
 
-function AddRole({ skills, onCancel }) {
+function AddRole({ skills, onSave, onCancel }) {
   // Is het ESCO-zoekpaneel open? Begint dicht.
   const [isEscoOpen, setIsEscoOpen] = useState(false);
   // Naam en omschrijving van de rol.
@@ -16,6 +16,8 @@ function AddRole({ skills, onCancel }) {
   const [selectedSkills, setSelectedSkills] = useState([]);
   // Het ESCO-beroep waar deze rol op is gebaseerd (alleen om te tonen).
   const [escoTitle, setEscoTitle] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   // Eén functie voor de tekstvelden, zoals bij Medewerker toevoegen.
   const handleChange = (event) => {
@@ -27,11 +29,35 @@ function AddRole({ skills, onCancel }) {
     }));
   };
 
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const name = formData.name.trim();
+
+    if (!name) {
+      setSaveError("Vul een naam in voor de rol.");
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await onSave({ ...formData, name, skills: selectedSkills });
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // Een skill uit je eigen lijst kiezen (via de TagPicker).
   const handleSkillSelect = (skillId) => {
     const skill = skills.find((item) => item.id === skillId);
 
-    setSelectedSkills((current) => [...current, skill]);
+    if (skill) {
+      setSelectedSkills((current) =>
+        current.some((item) => item.id === skillId) ? current : [...current, skill]
+      );
+    }
   };
 
   // Een skill weghalen (het kruisje op een chip).
@@ -96,7 +122,7 @@ function AddRole({ skills, onCancel }) {
         />
       )}
 
-      <form className="add-employee-form" noValidate>
+      <form className="add-employee-form" onSubmit={handleSubmit} noValidate>
         {escoTitle && (
           <p className="esco-chosen">
             Gebaseerd op het ESCO-beroep <strong>{escoTitle}</strong>. Je kunt alles nog aanpassen.
@@ -138,12 +164,18 @@ function AddRole({ skills, onCancel }) {
           onRemove={handleSkillRemove}
         />
 
+        {saveError && (
+          <p className="form-error form-save-error" role="alert">
+            {saveError}
+          </p>
+        )}
+
         <div className="form-actions">
-          <Button variant="secondary" onClick={onCancel}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             Annuleren
           </Button>
-          <Button type="submit" variant="primary">
-            Rol opslaan
+          <Button type="submit" variant="primary" disabled={isSaving}>
+            {isSaving ? "Bezig met opslaan..." : "Rol opslaan"}
           </Button>
         </div>
       </form>

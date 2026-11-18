@@ -20,13 +20,13 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 
 import AddEmployee from "./pages/AddEmployee";
-import exampleSkills from "./data/skills";
 
 import {
   getEmployees,
   getJobRoles,
   getSkills,
   createEmployee,
+  createJobRole,
   createSkill,
   updateSkill,
   deactivateSkill,
@@ -63,44 +63,33 @@ function App() {
       .catch((error) => setEmployeesError(error.message));
 
     getSkills()
-      .then((loadedSkills) => setSkills(loadedSkills.length > 0 ? loadedSkills : exampleSkills))
-      .catch((error) => {
-        setSkills(exampleSkills);
-        setEmployeesError(error.message);
-      });
+      .then((loadedSkills) => setSkills(loadedSkills))
+      .catch((error) => setEmployeesError(error.message));
   }, []);
 
 
   // Skill toevoegen of bewerken (Skills-pagina van Senn), opgeslagen in de database.
   const handleSaveSkill = async (skill) => {
-    try {
-      if (skill.id) {
-        // De categorie staat (nog) niet in de database; we houden hem in de state.
-        const updated = { ...(await updateSkill(skill.id, skill.name)), category: skill.category ?? "" };
-        setSkills((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      } else {
-        const created = { ...(await createSkill(skill.name)), category: skill.category ?? "" };
-        setSkills((current) => [...current, created]);
-      }
-    } catch (error) {
-      setEmployeesError(error.message);
+    if (skill.id) {
+      // De categorie staat (nog) niet in de database; we houden hem in de state.
+      const updated = { ...(await updateSkill(skill.id, skill.name)), category: skill.category ?? "" };
+      setSkills((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } else {
+      const created = { ...(await createSkill(skill.name)), category: skill.category ?? "" };
+      setSkills((current) => [...current, created]);
     }
   };
 
   // Skill "verwijderen": in de database zetten we hem uit (is_active = false),
   // zodat oude koppelingen met medewerkers en rollen niet kapotgaan.
   const handleDeleteSkill = async (skillId) => {
-    try {
-      await deactivateSkill(skillId);
-      setSkills((current) => current.filter((skill) => skill.id !== skillId));
-      setEmployees((current) => current.map((employee) =>
-        employee.skills?.includes(skillId)
-          ? { ...employee, skills: employee.skills.filter((id) => id !== skillId) }
-          : employee
-      ));
-    } catch (error) {
-      setEmployeesError(error.message);
-    }
+    await deactivateSkill(skillId);
+    setSkills((current) => current.filter((skill) => skill.id !== skillId));
+    setEmployees((current) => current.map((employee) =>
+      employee.skills?.includes(skillId)
+        ? { ...employee, skills: employee.skills.filter((id) => id !== skillId) }
+        : employee
+    ));
   };
 
   // Slaat een nieuwe medewerker op in de database
@@ -122,6 +111,17 @@ function App() {
 
     setEmployees((current) => [...current, newEmployee]);
     navigate("/medewerkers");
+  };
+
+  const handleAddRole = async (formData) => {
+    const savedRole = await createJobRole(formData);
+    const { roleSkills, ...role } = savedRole;
+    setJobRoles((current) => [...current, role]);
+    setSkills((current) => {
+      const currentIds = new Set(current.map((skill) => skill.id));
+      return [...current, ...roleSkills.filter((skill) => !currentIds.has(skill.id))];
+    });
+    navigate("/rollen");
   };
 
   // Inloggen: de gebruiker wordt de ingelogde gebruiker.
@@ -272,6 +272,7 @@ function App() {
               element={
                 <AddRole
                   skills={skills}
+                  onSave={handleAddRole}
                   onCancel={() => navigate("/rollen")}
                 />
               }

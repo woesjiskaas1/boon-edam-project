@@ -11,10 +11,7 @@ CREATE TABLE IF NOT EXISTS employee (
     country VARCHAR(100),
     location VARCHAR(100),
     department VARCHAR(100),
-    employment_status VARCHAR(50),
-    hire_date DATE,
-    adress VARCHAR(255),
-    phone VARCHAR(50)
+    employment_status VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS certificate_type (
@@ -28,7 +25,8 @@ CREATE TABLE IF NOT EXISTS certificate_type (
 CREATE TABLE IF NOT EXISTS skill (
     skill_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
-    description TEXT
+    description TEXT,
+    is_active BOOLEAN DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS job_role (
@@ -112,30 +110,30 @@ CREATE TABLE IF NOT EXISTS `file` (
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status, hire_date, adress, phone
+    location, department, employment_status
 )
 SELECT 'EMP001', 'John', 'Doe', 'john.doe@example.com', 'USA',
-       'New York', 'Engineering', 'Full-time', '2023-01-15', '123 Main St', '555-1234'
+       'New York', 'Engineering', 'Full-time'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP001'
 );
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status, hire_date, adress, phone
+    location, department, employment_status
 )
 SELECT 'EMP002', 'Jane', 'Smith', 'jane.smith@example.com', 'USA',
-       'Los Angeles', 'Marketing', 'Full-time', '2023-02-20', '456 Oak Ave', '555-5678'
+       'Los Angeles', 'Marketing', 'Full-time'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP002'
 );
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status, hire_date, adress, phone
+    location, department, employment_status
 )
 SELECT 'EMP003', 'Bob', 'Johnson', 'bob.johnson@example.com', 'USA',
-       'Chicago', 'Sales', 'Part-time', '2023-03-10', '789 Pine Rd', '555-9012'
+       'Chicago', 'Sales', 'Part-time'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP003'
 );

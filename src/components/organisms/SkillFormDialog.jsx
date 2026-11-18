@@ -21,12 +21,13 @@ export default function SkillFormDialog({
     ? { name: skill.category, uri: skill.escoCategoryUri, code: skill.escoCategoryCode }
     : null);
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal();
   }, []);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const trimmedName = name.trim();
     const duplicate = skills.some((item) =>
@@ -46,14 +47,22 @@ export default function SkillFormDialog({
       item.toLocaleLowerCase("nl") === trimmedCategory.toLocaleLowerCase("nl")
     );
 
-    onSave({
-      ...skill, id: skill?.id, name: trimmedName,
-      category: escoCategory ? escoCategory.name : existingCategory || trimmedCategory,
-      escoUri: escoSkill?.uri || null,
-      escoCategoryUri: escoCategory?.uri || null,
-      escoCategoryCode: escoCategory?.code || null,
-    });
-    dialogRef.current.close();
+    setIsSaving(true);
+    setError("");
+    try {
+      await onSave({
+        ...skill, id: skill?.id, name: trimmedName,
+        category: escoCategory ? escoCategory.name : existingCategory || trimmedCategory,
+        escoUri: escoSkill?.uri || null,
+        escoCategoryUri: escoCategory?.uri || null,
+        escoCategoryCode: escoCategory?.code || null,
+      });
+      dialogRef.current.close();
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (

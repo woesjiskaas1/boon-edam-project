@@ -60,15 +60,16 @@ $app->get('/', function (Request $request, Response $response) {
 
 //ENDPOINT NAME
 // ---------------------------------------------------------------------
-
 $app->get('/name/{userInput}', function (Request $request, Response $response, $args) {
     $userName = $args['userInput'];
     $response->getBody()->write(json_encode(['name' => $userName]));
     return $response;
 });
-
 // ---------------------------------------------------------------------
 
+
+//EMPLOYEE JOB ROLES
+// ---------------------------------------------------------------------
 $app->get('/employee-job-roles', function (Request $request, Response $response) use ($jsonResponse) {
     $rows = (new db())->connect()->query(
         'SELECT er.employee_id, er.job_role_id, r.name
@@ -79,7 +80,25 @@ $app->get('/employee-job-roles', function (Request $request, Response $response)
 
     return $jsonResponse($response, $rows);
 });
+// ---------------------------------------------------------------------
 
+
+//EMPLOYEE SKILLS
+// ---------------------------------------------------------------------
+$app->get('/employee-skills', function (Request $request, Response $response) use ($jsonResponse) {
+    $rows = (new db())->connect()->query(
+        'SELECT es.employee_id, es.skill_id, s.name
+         FROM employee_skill es
+         JOIN skill s ON s.skill_id = es.skill_id
+         ORDER BY es.employee_id, s.name'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    return $jsonResponse($response, $rows);
+});
+// ---------------------------------------------------------------------
+
+// JOB ROLES
+// ---------------------------------------------------------------------
 $app->get('/job-roles', function (Request $request, Response $response) use ($jsonResponse) {
     $connection = (new db())->connect();
     $roles = $connection->query(
@@ -92,7 +111,7 @@ $app->get('/job-roles', function (Request $request, Response $response) use ($js
         'SELECT s.skill_id, s.name
          FROM job_role_skill rs
          JOIN skill s ON s.skill_id = rs.skill_id
-         WHERE rs.job_role_id = ?
+        WHERE rs.job_role_id = ? AND s.is_active = TRUE
          ORDER BY s.name'
     );
 
@@ -105,14 +124,236 @@ $app->get('/job-roles', function (Request $request, Response $response) use ($js
     return $jsonResponse($response, $roles);
 });
 
+$app->post('/job-roles', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+    $body = $requestBody($request);
+    if (!is_array($body)) {
+        return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
+    }
+
+    if (!isset($body['name']) || !is_string($body['name'])) {
+        return $jsonResponse($response, ['error' => 'A role name is required.'], 400);
+    }
+    $descriptionValue = $body['description'] ?? '';
+    if ($descriptionValue !== null && !is_string($descriptionValue)) {
+        return $jsonResponse($response, ['error' => 'The role description must be text.'], 400);
+    }
+    $name = trim($body['name']);
+    $description = trim((string) $descriptionValue);
+    $skillIds = $body['skill_ids'] ?? [];
+    $newSkills = $body['new_skills'] ?? [];
+    if ($name === '' || !is_array($skillIds) || !is_array($newSkills)) {
+        return $jsonResponse($response, ['error' => 'A role name and valid skill lists are required.'], 400);
+    }
+
+    $validatedSkillIds = [];
+    foreach ($skillIds as $skillId) {
+        $validatedId = filter_var($skillId, FILTER_VALIDATE_INT);
+        if ($validatedId === false || $validatedId < 1) {
+            return $jsonResponse($response, ['error' => 'Every skill_id must be a positive integer.'], 400);
+        }
+        $validatedSkillIds[] = (int) $validatedId;
+    }
+    $validatedSkillIds = array_values(array_unique($validatedSkillIds));
+
+    $validatedNewSkills = [];
+    foreach ($newSkills as $newSkill) {
+        if (!is_string($newSkill) || trim($newSkill) === '') {
+            return $jsonResponse($response, ['error' => 'New skill names must be non-empty strings.'], 400);
+        }
+        $trimmedName = trim($newSkill);
+        $validatedNewSkills[strtolower($trimmedName)] = $trimmedName;
+    }
+
+    $connection = (new db())->connect();
+    $activeSkillQuery = $connection->prepare(
+        'SELECT COUNT(*) FROM skill WHERE skill_id = ? AND is_active = TRUE'
+    );
+    foreach ($validatedSkillIds as $skillId) {
+        $activeSkillQuery->execute([$skillId]);
+        if ((int) $activeSkillQuery->fetchColumn() === 0) {
+            return $jsonResponse($response, ['error' => 'A selected skill was not found or is inactive.'], 400);
+        }
+    }
+
+    $connection->beginTransaction();
+    try {
+        $insertRole = $connection->prepare(
+            'INSERT INTO job_role (name, description, is_active) VALUES (?, ?, TRUE)'
+        );
+        $insertRole->execute([$name, $description === '' ? null : $description]);
+        $roleId = (int) $connection->lastInsertId();
+
+        $insertSkill = $connection->prepare(
+            'INSERT INTO skill (name, description, is_active) VALUES (?, NULL, TRUE)'
+        );
+        $findSkill = $connection->prepare('SELECT skill_id, is_active FROM skill WHERE name = ?');
+        $activateSkill = $connection->prepare('UPDATE skill SET is_active = TRUE WHERE skill_id = ?');
+        $linkSkill = $connection->prepare(
+            'INSERT IGNORE INTO job_role_skill (job_role_id, skill_id) VALUES (?, ?)'
+        );
+
+        foreach ($validatedSkillIds as $skillId) {
+            $linkSkill->execute([$roleId, $skillId]);
+        }
+
+        foreach ($validatedNewSkills as $newSkillName) {
+            $findSkill->execute([$newSkillName]);
+            $existingSkill = $findSkill->fetch(PDO::FETCH_ASSOC);
+            if ($existingSkill) {
+                $skillId = (int) $existingSkill['skill_id'];
+                if (!(bool) $existingSkill['is_active']) {
+                    $activateSkill->execute([$skillId]);
+                }
+            } else {
+                $insertSkill->execute([$newSkillName]);
+                $skillId = (int) $connection->lastInsertId();
+            }
+            $linkSkill->execute([$roleId, $skillId]);
+        }
+
+        $connection->commit();
+    } catch (PDOException $error) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A role with this name already exists.'], 409);
+        }
+        throw $error;
+    } catch (Throwable $error) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        throw $error;
+    }
+
+    $roleQuery = $connection->prepare(
+        'SELECT job_role_id, name, description FROM job_role WHERE job_role_id = ?'
+    );
+    $roleQuery->execute([$roleId]);
+    $role = $roleQuery->fetch(PDO::FETCH_ASSOC);
+    $skillsQuery = $connection->prepare(
+        'SELECT s.skill_id, s.name
+         FROM job_role_skill rs
+         JOIN skill s ON s.skill_id = rs.skill_id
+         WHERE rs.job_role_id = ?
+         ORDER BY s.name'
+    );
+    $skillsQuery->execute([$roleId]);
+    $role['skills'] = $skillsQuery->fetchAll(PDO::FETCH_ASSOC);
+
+    return $jsonResponse($response, $role, 201);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT SKILLS ALL
+// ---------------------------------------------------------------------
 $app->get('/skills', function (Request $request, Response $response) use ($jsonResponse) {
     $skills = (new db())->connect()->query(
-        'SELECT skill_id, name FROM skill ORDER BY name'
+        'SELECT skill_id, name FROM skill WHERE is_active = TRUE ORDER BY name'
     )->fetchAll(PDO::FETCH_ASSOC);
 
     return $jsonResponse($response, $skills);
 });
 
+$app->post('/skills', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+    $body = $requestBody($request);
+    $name = is_array($body) && isset($body['name']) && is_string($body['name'])
+        ? trim($body['name'])
+        : '';
+    if ($name === '') {
+        return $jsonResponse($response, ['error' => 'A skill name is required.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $findSkill = $connection->prepare('SELECT skill_id, name, is_active FROM skill WHERE name = ?');
+    $findSkill->execute([$name]);
+    $existingSkill = $findSkill->fetch(PDO::FETCH_ASSOC);
+    if ($existingSkill) {
+        if (!(bool) $existingSkill['is_active']) {
+            $activate = $connection->prepare('UPDATE skill SET is_active = TRUE WHERE skill_id = ?');
+            $activate->execute([$existingSkill['skill_id']]);
+            $existingSkill['is_active'] = 1;
+            return $jsonResponse($response, $existingSkill);
+        }
+        return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
+    }
+
+    try {
+        $insert = $connection->prepare(
+            'INSERT INTO skill (name, is_active) VALUES (?, TRUE)'
+        );
+        $insert->execute([$name]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    $query = $connection->prepare('SELECT skill_id, name FROM skill WHERE skill_id = ?');
+    $query->execute([(int) $connection->lastInsertId()]);
+    return $jsonResponse($response, $query->fetch(PDO::FETCH_ASSOC), 201);
+});
+// ---------------------------------------------------------------------
+
+
+//ENDPOINT SKILLS ID
+// ---------------------------------------------------------------------
+$app->patch('/skills/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody) {
+    $body = $requestBody($request);
+    if (!is_array($body)) {
+        return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
+    }
+
+    $updates = [];
+    $values = [];
+    if (array_key_exists('name', $body)) {
+        if (!is_string($body['name'])) {
+            return $jsonResponse($response, ['error' => 'A skill name must be text.'], 400);
+        }
+        $name = trim($body['name']);
+        if ($name === '') {
+            return $jsonResponse($response, ['error' => 'A skill name cannot be empty.'], 400);
+        }
+        $updates[] = 'name = ?';
+        $values[] = $name;
+    }
+    if (array_key_exists('is_active', $body)) {
+        if (!is_bool($body['is_active'])) {
+            return $jsonResponse($response, ['error' => 'is_active must be a boolean.'], 400);
+        }
+        $updates[] = 'is_active = ?';
+        $values[] = $body['is_active'] ? 1 : 0;
+    }
+    if ($updates === []) {
+        return $jsonResponse($response, ['error' => 'A skill name or active status is required.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $values[] = (int) $args['id'];
+    try {
+        $update = $connection->prepare(
+            'UPDATE skill SET ' . implode(', ', $updates) . ' WHERE skill_id = ?'
+        );
+        $update->execute($values);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    $query = $connection->prepare('SELECT skill_id, name, is_active FROM skill WHERE skill_id = ?');
+    $query->execute([(int) $args['id']]);
+    $skill = $query->fetch(PDO::FETCH_ASSOC);
+    if (!$skill) {
+        return $jsonResponse($response, ['error' => 'Skill not found.'], 404);
+    }
+
+    return $jsonResponse($response, $skill);
+});
+// ---------------------------------------------------------------------
 
 //ENDPOINT FIRST NAME ALL
 // ---------------------------------------------------------------------
@@ -237,9 +478,10 @@ $app->post('/employees/{id:\d+}/job-roles', function (Request $request, Response
         $copySkills = $connection->prepare(
             "INSERT IGNORE INTO employee_skill
                 (employee_id, skill_id, skill_level, origin, assigned_date)
-             SELECT ?, skill_id, 1, 'ROLE', CURRENT_DATE
+             SELECT ?, job_role_skill.skill_id, 1, 'ROLE', CURRENT_DATE
              FROM job_role_skill
-             WHERE job_role_id = ?"
+             JOIN skill s ON s.skill_id = job_role_skill.skill_id
+             WHERE job_role_skill.job_role_id = ? AND s.is_active = TRUE"
         );
         $copySkills->execute([$employeeId, $roleId]);
         $connection->commit();

@@ -42,6 +42,13 @@ export async function getEmployees() {
   }
 
   const roleLinks = await rolesResponse.json();
+  const skillsResponse = await fetch(`${API_URL}/employee-skills`);
+
+  if (!skillsResponse.ok) {
+    throw new Error("De skills van de medewerkers konden niet worden opgehaald.");
+  }
+
+  const skillLinks = await skillsResponse.json();
 
   return rows.map((row) => {
     // Alleen de rollen van deze medewerker.
@@ -53,6 +60,9 @@ export async function getEmployees() {
       ...fromDatabase(row),
       roleIds: employeeRoles.map((link) => link.job_role_id),
       role: employeeRoles.map((link) => link.name).join(", "),
+      skills: skillLinks
+        .filter((link) => link.employee_id === row.employee_id)
+        .map((link) => link.skill_id),
     };
   });
 }
@@ -176,6 +186,24 @@ const skillFromDatabase = (row) => ({
 export async function createSkill(name) {
   const row = await sendJson("POST", `${API_URL}/skills`, { name: name });
   return skillFromDatabase(row);
+}
+
+// POST: maakt een rol met de gekozen standaard skills.
+export async function createJobRole({ name, description, skills }) {
+  const row = await sendJson("POST", `${API_URL}/job-roles`, {
+    name: name.trim(),
+    description: description.trim() || null,
+    skill_ids: skills.filter((skill) => !skill.escoUri).map((skill) => skill.id),
+    new_skills: skills.filter((skill) => skill.escoUri).map((skill) => skill.name),
+  });
+
+  return {
+    id: row.job_role_id,
+    name: row.name,
+    description: row.description ?? "",
+    defaultSkills: row.skills.map((skill) => skill.skill_id),
+    roleSkills: row.skills.map(skillFromDatabase),
+  };
 }
 
 // PATCH: wijzigt de naam van een skill.

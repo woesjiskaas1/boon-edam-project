@@ -79,7 +79,9 @@ door naar `http://localhost:3333`, waarbij `/api` uit het pad wordt verwijderd.
 Zo gaat `fetch("/api/employees")` naar `http://localhost:3333/employees`.
 De React-pagina's halen medewerkers, functies en skills via deze API op.
 Nieuwe medewerkers en hun functie- en skillkoppelingen worden in MySQL
-opgeslagen.
+opgeslagen. Nieuwe rollen en skills worden ook in MySQL opgeslagen en zijn
+direct beschikbaar in het medewerkersformulier. Een databaseverbinding is
+nodig om deze pagina's te gebruiken.
 
 ### Beschikbare API-endpoints
 
@@ -101,12 +103,15 @@ Vite-ontwikkelserver.
 | `/employee_skills` en `/employee_skills/{id}` | Skills van alle medewerkers of één medewerker. |
 | `/employee_files` en `/employee_files/{id}` | Bestanden van alle medewerkers of één medewerker. |
 
-De website gebruikt ook `GET /employee-job-roles`, `GET /job-roles` en
-`GET /skills`. Medewerkers toevoegen gebruikt `POST /employees`,
+De website gebruikt ook `GET /employee-job-roles`, `GET /employee-skills`,
+`GET /job-roles` en `GET /skills`. Medewerkers toevoegen gebruikt `POST /employees`,
 `POST /employees/{id}/job-roles`, `POST /employees/{id}/skills` en
 `DELETE /employees/{id}/skills/{skillId}`. Het koppelen van een functie voegt
 de standaard skills van die functie toe. Bestaande voorbeeldmedewerkers
 krijgen niet automatisch een functie toegewezen.
+Rollen toevoegen gebruikt `POST /job-roles`; skills toevoegen en bewerken
+gebruiken `POST /skills` en `PATCH /skills/{id}`. Een skill verwijderen
+deactiveert deze, zodat bestaande databasekoppelingen behouden blijven.
 
 De `{id}`-parameters zijn numerieke database-ID's, bijvoorbeeld `1`. Ze
 verschillen van de demo-ID's in de frontend, zoals `EMP001`. De backend heeft
@@ -159,10 +164,9 @@ terug naar het overzicht zonder de medewerker toe te voegen.
 
 ### Skills beheren
 
-Als de skills-API leeg of niet beschikbaar is, toont de app twintig
-voorbeeldskills: vier per categorie. Deze staan in `src/data/skills.js` en
-kunnen binnen de sessie worden bewerkt en verwijderd. Zodra de API skills
-oplevert, gebruikt de app die gegevens.
+Skills worden uit de database geladen. Als de API niet beschikbaar is, toont
+de app een foutmelding in plaats van voorbeeldskills die niet opgeslagen
+kunnen worden.
 
 Open **Skills** voor de beheertabel met vaardigheid, categorie en het aantal
 gekoppelde medewerkers. Gebruik **Skill toevoegen** of **Bewerken** om de naam
@@ -181,18 +185,18 @@ andere sortering gebruikt met de eerder gekozen richting. De cijfers 1 en 2
 en de uitleg onder de tabel tonen deze volgorde. Sorteren werkt ook binnen
 het categoriefilter.
 Bij toevoegen binnen een categoriefilter wordt die categorie alvast
-ingevuld. Categorieën worden, net als de overige skillwijzigingen, binnen de
-huidige sessie bewaard. Lege en dubbele skillnamen worden tegengehouden.
+ingevuld. Skillnamen worden in de database bewaard; categorieën zijn nog
+alleen in de huidige sessie beschikbaar. Lege en dubbele skillnamen worden
 De knop **Verwijderen**
 staat in de pop-up van **Bewerken** en opent een bevestigingsvenster. Pas na
-**Ja, verwijderen** wordt de skill verwijderd, ook bij gekoppelde medewerkers.
+**Ja, verwijderen** wordt de skill gedeactiveerd. Bestaande databasekoppelingen
+blijven behouden, maar de skill is niet meer beschikbaar voor nieuwe keuzes.
 **Annuleren** of Escape in de bevestiging keert terug naar het bewerkformulier
 en behoudt de ingevulde naam. Verwijderde skills worden niet meer
 automatisch aangevinkt bij het kiezen van een functie.
 Wijzigingen zijn direct beschikbaar in het medewerkersformulier en op de
-detailpagina. Ze blijven binnen de huidige sessie bewaard; verversen herstelt
-de begingegevens. Standaard skills bij een functie tellen pas mee als ze
-daadwerkelijk aan een medewerker zijn gekoppeld.
+detailpagina. Standaard skills van een rol worden bij het toevoegen van een
+medewerker voorgeselecteerd en kunnen daarna worden aangepast.
 
 ### ESCO-autocomplete en autocorrect
 
@@ -258,8 +262,8 @@ binnen de huidige sessie bewaard.
 | `/medewerkers` | Medewerkers | Tabel met naam, ID, functie en land; maximaal 50 medewerkers per pagina. |
 | `/medewerkers/toevoegen` | Medewerker toevoegen | Formulier met validatie, landenkeuze en skills per functie. |
 | `/medewerkers/:employeeId` | Medewerkerdetails | Persoonlijke gegevens, contactgegevens en skills van een medewerker. |
-| `/functies` | Functies | Voorlopige pagina; functiebeheer moet nog worden gebouwd. |
-| `/skills` | Skills | Sorteerbare beheertabel met categorieën, categoriefilter, aantallen en toevoegen, bewerken en verwijderen binnen de sessie. |
+| `/rollen` | Rollen | Rollenoverzicht, details en toevoegen met standaard skills uit de database. |
+| `/skills` | Skills | Sorteerbare beheertabel met categorieën, categoriefilter, aantallen en database-opslag voor skills. |
 | `/instellingen` | Instellingen | Overzicht van portaalgebruikers, toegangsrollen en bijbehorende rechten. |
 | `/profiel` | Mijn profiel | Toont vaste voorbeeldgegevens van Jan Jansen. |
 
@@ -429,10 +433,9 @@ toevoegen van een medewerker, de detailpagina en de navigatie op een smal scherm
 
 ## Huidige beperkingen en vervolgstappen
 
-- **Opslag en sessie:** de frontend is nog niet aan de database gekoppeld.
-  Verversen van de pagina herstelt de begingegevens en
-  logt de gebruiker uit. Toegevoegde medewerkers en nieuwe accounts gaan dan
-  verloren; gebruikte uitnodigingen worden opnieuw beschikbaar.
+- **Opslag en sessie:** medewerkers, rollen en skills worden in MySQL bewaard.
+  Loginstatus, accounts en uitnodigingen blijven frontendvoorbeeldgegevens;
+  verversen logt de gebruiker uit en herstelt die voorbeeldgegevens.
 - **Authenticatie:** de frontenddemo vergelijkt wachtwoorden in de frontend en bevat
   leesbare voorbeeldwachtwoorden. Voor echt gebruik zijn een backend en veilige
   account- en sessieafhandeling nodig.
@@ -444,8 +447,8 @@ toevoegen van een medewerker, de detailpagina en de navigatie op een smal scherm
   bestaande medewerkers bewerken en verwijderen zijn nog niet beschikbaar.
   De PHP-endpoints bieden momenteel alleen leesacties en hebben nog geen
   authenticatie of autorisatie.
-- **Functies en skills:** skills beheren werkt binnen de sessie. Functiebeheer
-  is nog een placeholder; de standaard skills per functie staan vast in de code.
+- **Functies en skills:** rollen, skills en rol-skillkoppelingen worden in
+  MySQL opgeslagen. Skillcategorieën worden nog niet in de database bewaard.
 - **Profiel:** de profielpagina gebruikt vaste voorbeeldgegevens en is nog
   niet gekoppeld aan de ingelogde gebruiker.
 - **Componentstructuur:** de aanwezige Atomic Design-componenten en templates

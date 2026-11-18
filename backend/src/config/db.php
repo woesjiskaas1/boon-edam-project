@@ -32,6 +32,9 @@ class db {
     }
     $seedStatements = [];
     foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
+      if (preg_match('/^DROP\b/i', $statement)) {
+        throw new RuntimeException('database.sql cannot contain DROP statements because it runs during API requests.');
+      }
       if (stripos($statement, 'INSERT') === 0) {
         $seedStatements[] = $statement;
         continue;
@@ -62,6 +65,11 @@ class db {
       foreach ($seedStatements as $statement) {
         $dbConn->exec($statement);
       }
+    }
+
+    $skillColumns = $dbConn->query('SHOW COLUMNS FROM skill')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('is_active', $skillColumns, true)) {
+      $dbConn->exec('ALTER TABLE skill ADD is_active BOOLEAN NOT NULL DEFAULT TRUE');
     }
 
     $jobRoleSeed = file_get_contents(__DIR__ . '/job-role-seed.sql');

@@ -33,13 +33,13 @@ function Skills({ skills, employees, onSaveSkill, onDeleteSkill }) {
     setEditor({ skill });
   };
 
-  const handleSave = (skill) => {
-    onSaveSkill(skill);
+  const handleSave = async (skill) => {
+    await onSaveSkill(skill);
     setStatus(`${skill.name} is ${skill.id ? "bijgewerkt" : "toegevoegd"}.`);
   };
 
-  const handleDelete = (skill) => {
-    onDeleteSkill(skill.id);
+  const handleDelete = async (skill) => {
+    await onDeleteSkill(skill.id);
     setEditor(null);
     setStatus(`${skill.name} is verwijderd.`);
   };
