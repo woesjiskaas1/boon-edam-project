@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Button from "../atoms/Button";
 
-export default function SkillDeleteDialog({ skill, onConfirm, onClose }) {
+export default function ConfirmDeleteDialog({ title, description, onConfirm, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -16,7 +16,7 @@ export default function SkillDeleteDialog({ skill, onConfirm, onClose }) {
     setIsDeleting(true);
     setError("");
     try {
-      await onConfirm(skill);
+      await onConfirm();
       dialogRef.current.close();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -34,10 +34,9 @@ export default function SkillDeleteDialog({ skill, onConfirm, onClose }) {
       aria-describedby={descriptionId}
       onClose={onClose}
     >
-      <h2 id={titleId}>Skill verwijderen?</h2>
+      <h2 id={titleId}>{title}</h2>
       <p id={descriptionId} className="skills-dialog-description">
-        Weet je zeker dat je de skill “{skill.name}” wilt verwijderen?
-        {" "}De skill wordt ook verwijderd bij gekoppelde medewerkers.
+        {description}
       </p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="skills-dialog-actions">
