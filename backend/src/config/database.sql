@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS certificate_type (
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
     validity_period_months INT,
+    category VARCHAR(150) NULL,
     is_active BOOLEAN DEFAULT TRUE
 );
 
@@ -26,14 +27,33 @@ CREATE TABLE IF NOT EXISTS skill (
     skill_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    category VARCHAR(150) NULL,
+    esco_id VARCHAR(255) NULL UNIQUE,
+    esco_title VARCHAR(255) NULL
 );
 
 CREATE TABLE IF NOT EXISTS job_role (
     job_role_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) UNIQUE NOT NULL,
     description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    esco_uri VARCHAR(255) NULL UNIQUE,
+    esco_code VARCHAR(20) NULL,
+    esco_title VARCHAR(255) NULL
+);
+
+CREATE TABLE IF NOT EXISTS country (
+    country_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) UNIQUE NOT NULL,
+    code CHAR(2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS location (
+    location_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    country_id BIGINT UNSIGNED NOT NULL,
+    FOREIGN KEY (country_id) REFERENCES country(country_id)
 );
 
 CREATE TABLE IF NOT EXISTS job_role_skill (

@@ -54,7 +54,7 @@ function EscoSearch({ onSelect, onClose }) {
 
     try {
       const details = await getEscoOccupation(occupation.uri);
-      onSelect(details);
+      onSelect({ ...details, code: occupation.code });
     } catch (error) {
       setSearchError(error.message);
     } finally {

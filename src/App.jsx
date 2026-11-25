@@ -71,11 +71,10 @@ function App() {
   // Skill toevoegen of bewerken (Skills-pagina van Senn), opgeslagen in de database.
   const handleSaveSkill = async (skill) => {
     if (skill.id) {
-      // De categorie staat (nog) niet in de database; we houden hem in de state.
-      const updated = { ...(await updateSkill(skill.id, skill.name)), category: skill.category ?? "" };
+      const updated = await updateSkill(skill.id, skill.name, skill.category);
       setSkills((current) => current.map((item) => (item.id === updated.id ? updated : item)));
     } else {
-      const created = { ...(await createSkill(skill.name)), category: skill.category ?? "" };
+      const created = await createSkill(skill);
       setSkills((current) => [...current, created]);
     }
   };

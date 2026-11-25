@@ -16,6 +16,7 @@ function AddRole({ skills, onSave, onCancel }) {
   const [selectedSkills, setSelectedSkills] = useState([]);
   // Het ESCO-beroep waar deze rol op is gebaseerd (alleen om te tonen).
   const [escoTitle, setEscoTitle] = useState("");
+  const [escoOccupation, setEscoOccupation] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -41,7 +42,14 @@ function AddRole({ skills, onSave, onCancel }) {
     setIsSaving(true);
     setSaveError("");
     try {
-      await onSave({ ...formData, name, skills: selectedSkills });
+      await onSave({
+        ...formData,
+        name,
+        skills: selectedSkills,
+        escoUri: escoOccupation?.uri ?? null,
+        escoCode: escoOccupation?.code ?? null,
+        escoTitle: escoOccupation?.title ?? null,
+      });
     } catch (error) {
       setSaveError(error.message);
     } finally {
@@ -98,6 +106,7 @@ function AddRole({ skills, onSave, onCancel }) {
     });
 
     setEscoTitle(occupation.title);
+    setEscoOccupation(occupation);
     setIsEscoOpen(false);
   };
 

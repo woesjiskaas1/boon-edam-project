@@ -51,6 +51,66 @@ $getEmployeeSkills = static function (PDO $connection, int $employeeId) {
     return $query->fetchAll(PDO::FETCH_ASSOC);
 };
 
+$getSkill = static function (PDO $connection, int $skillId) {
+    $query = $connection->prepare(
+        'SELECT skill_id, name, description, is_active, category, esco_id, esco_title
+         FROM skill
+         WHERE skill_id = ?'
+    );
+    $query->execute([$skillId]);
+    return $query->fetch(PDO::FETCH_ASSOC);
+};
+
+$getJobRole = static function (PDO $connection, int $roleId) {
+    $query = $connection->prepare(
+        'SELECT job_role_id, name, description, esco_uri, esco_code, esco_title
+         FROM job_role
+         WHERE job_role_id = ?'
+    );
+    $query->execute([$roleId]);
+    $role = $query->fetch(PDO::FETCH_ASSOC);
+    if (!$role) {
+        return null;
+    }
+
+    $skillsQuery = $connection->prepare(
+        'SELECT s.skill_id, s.name
+         FROM job_role_skill rs
+         JOIN skill s ON s.skill_id = rs.skill_id
+         WHERE rs.job_role_id = ? AND s.is_active = TRUE
+         ORDER BY s.name'
+    );
+    $skillsQuery->execute([$roleId]);
+    $role['skills'] = $skillsQuery->fetchAll(PDO::FETCH_ASSOC);
+    return $role;
+};
+
+$getCertificateType = static function (PDO $connection, int $certificateTypeId) {
+    $query = $connection->prepare(
+        'SELECT certificate_type_id, name, description, category, validity_period_months, is_active
+         FROM certificate_type
+         WHERE certificate_type_id = ?'
+    );
+    $query->execute([$certificateTypeId]);
+    return $query->fetch(PDO::FETCH_ASSOC);
+};
+
+$validateIdList = static function ($ids) {
+    if (!is_array($ids)) {
+        return false;
+    }
+
+    $validatedIds = [];
+    foreach ($ids as $id) {
+        $validatedId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($validatedId === false || $validatedId < 1) {
+            return false;
+        }
+        $validatedIds[] = (int) $validatedId;
+    }
+
+    return array_values(array_unique($validatedIds));
+};
 
 // Show the test page at /public/.
 $app->get('/', function (Request $request, Response $response) {
@@ -102,7 +162,7 @@ $app->get('/employee-skills', function (Request $request, Response $response) us
 $app->get('/job-roles', function (Request $request, Response $response) use ($jsonResponse) {
     $connection = (new db())->connect();
     $roles = $connection->query(
-        'SELECT job_role_id, name, description
+        'SELECT job_role_id, name, description, esco_uri, esco_code, esco_title
          FROM job_role
          WHERE is_active = TRUE
          ORDER BY name'
@@ -123,8 +183,11 @@ $app->get('/job-roles', function (Request $request, Response $response) use ($js
 
     return $jsonResponse($response, $roles);
 });
+// ---------------------------------------------------------------------
 
-$app->post('/job-roles', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+//ENDPOINT NEW JOB ROLES
+// ---------------------------------------------------------------------
+$app->post('/job-roles', function (Request $request, Response $response) use ($jsonResponse, $requestBody, $validateIdList, $getJobRole) {
     $body = $requestBody($request);
     if (!is_array($body)) {
         return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
@@ -133,42 +196,42 @@ $app->post('/job-roles', function (Request $request, Response $response) use ($j
     if (!isset($body['name']) || !is_string($body['name'])) {
         return $jsonResponse($response, ['error' => 'A role name is required.'], 400);
     }
-    $descriptionValue = $body['description'] ?? '';
-    if ($descriptionValue !== null && !is_string($descriptionValue)) {
-        return $jsonResponse($response, ['error' => 'The role description must be text.'], 400);
-    }
     $name = trim($body['name']);
-    $description = trim((string) $descriptionValue);
-    $skillIds = $body['skill_ids'] ?? [];
-    $newSkills = $body['new_skills'] ?? [];
-    if ($name === '' || !is_array($skillIds) || !is_array($newSkills)) {
-        return $jsonResponse($response, ['error' => 'A role name and valid skill lists are required.'], 400);
+    if ($name === '' || strlen($name) > 150) {
+        return $jsonResponse($response, ['error' => 'The role name must contain 1 to 150 characters.'], 400);
+    }
+    $description = $body['description'] ?? null;
+    if ($description !== null && !is_string($description)) {
+        return $jsonResponse($response, ['error' => 'The role description must be text or null.'], 400);
+    }
+    $description = $description === null ? null : trim($description);
+
+    $skillIds = $validateIdList($body['skills'] ?? null);
+    if ($skillIds === false) {
+        return $jsonResponse($response, ['error' => 'skills must be a list of positive skill IDs.'], 400);
     }
 
-    $validatedSkillIds = [];
-    foreach ($skillIds as $skillId) {
-        $validatedId = filter_var($skillId, FILTER_VALIDATE_INT);
-        if ($validatedId === false || $validatedId < 1) {
-            return $jsonResponse($response, ['error' => 'Every skill_id must be a positive integer.'], 400);
+    $escoValues = [];
+    foreach (['esco_uri' => 255, 'esco_code' => 20, 'esco_title' => 255] as $field => $maxLength) {
+        $value = $body[$field] ?? null;
+        if ($value !== null && !is_string($value)) {
+            return $jsonResponse($response, ['error' => "$field must be text or null."], 400);
         }
-        $validatedSkillIds[] = (int) $validatedId;
-    }
-    $validatedSkillIds = array_values(array_unique($validatedSkillIds));
-
-    $validatedNewSkills = [];
-    foreach ($newSkills as $newSkill) {
-        if (!is_string($newSkill) || trim($newSkill) === '') {
-            return $jsonResponse($response, ['error' => 'New skill names must be non-empty strings.'], 400);
+        $value = $value === null ? null : trim($value);
+        if ($value === '') {
+            $value = null;
         }
-        $trimmedName = trim($newSkill);
-        $validatedNewSkills[strtolower($trimmedName)] = $trimmedName;
+        if ($value !== null && strlen($value) > $maxLength) {
+            return $jsonResponse($response, ['error' => "$field cannot exceed $maxLength characters."], 400);
+        }
+        $escoValues[$field] = $value;
     }
 
     $connection = (new db())->connect();
     $activeSkillQuery = $connection->prepare(
         'SELECT COUNT(*) FROM skill WHERE skill_id = ? AND is_active = TRUE'
     );
-    foreach ($validatedSkillIds as $skillId) {
+    foreach ($skillIds as $skillId) {
         $activeSkillQuery->execute([$skillId]);
         if ((int) $activeSkillQuery->fetchColumn() === 0) {
             return $jsonResponse($response, ['error' => 'A selected skill was not found or is inactive.'], 400);
@@ -178,46 +241,31 @@ $app->post('/job-roles', function (Request $request, Response $response) use ($j
     $connection->beginTransaction();
     try {
         $insertRole = $connection->prepare(
-            'INSERT INTO job_role (name, description, is_active) VALUES (?, ?, TRUE)'
+            'INSERT INTO job_role (name, description, is_active, esco_uri, esco_code, esco_title)
+             VALUES (?, ?, TRUE, ?, ?, ?)'
         );
-        $insertRole->execute([$name, $description === '' ? null : $description]);
+        $insertRole->execute([
+            $name,
+            $description === '' ? null : $description,
+            $escoValues['esco_uri'],
+            $escoValues['esco_code'],
+            $escoValues['esco_title'],
+        ]);
         $roleId = (int) $connection->lastInsertId();
 
-        $insertSkill = $connection->prepare(
-            'INSERT INTO skill (name, description, is_active) VALUES (?, NULL, TRUE)'
-        );
-        $findSkill = $connection->prepare('SELECT skill_id, is_active FROM skill WHERE name = ?');
-        $activateSkill = $connection->prepare('UPDATE skill SET is_active = TRUE WHERE skill_id = ?');
         $linkSkill = $connection->prepare(
-            'INSERT IGNORE INTO job_role_skill (job_role_id, skill_id) VALUES (?, ?)'
+            'INSERT INTO job_role_skill (job_role_id, skill_id) VALUES (?, ?)'
         );
-
-        foreach ($validatedSkillIds as $skillId) {
+        foreach ($skillIds as $skillId) {
             $linkSkill->execute([$roleId, $skillId]);
         }
-
-        foreach ($validatedNewSkills as $newSkillName) {
-            $findSkill->execute([$newSkillName]);
-            $existingSkill = $findSkill->fetch(PDO::FETCH_ASSOC);
-            if ($existingSkill) {
-                $skillId = (int) $existingSkill['skill_id'];
-                if (!(bool) $existingSkill['is_active']) {
-                    $activateSkill->execute([$skillId]);
-                }
-            } else {
-                $insertSkill->execute([$newSkillName]);
-                $skillId = (int) $connection->lastInsertId();
-            }
-            $linkSkill->execute([$roleId, $skillId]);
-        }
-
         $connection->commit();
     } catch (PDOException $error) {
         if ($connection->inTransaction()) {
             $connection->rollBack();
         }
         if ($error->getCode() === '23000') {
-            return $jsonResponse($response, ['error' => 'A role with this name already exists.'], 409);
+            return $jsonResponse($response, ['error' => 'A role with this name or ESCO URI already exists.'], 409);
         }
         throw $error;
     } catch (Throwable $error) {
@@ -227,22 +275,84 @@ $app->post('/job-roles', function (Request $request, Response $response) use ($j
         throw $error;
     }
 
-    $roleQuery = $connection->prepare(
-        'SELECT job_role_id, name, description FROM job_role WHERE job_role_id = ?'
-    );
-    $roleQuery->execute([$roleId]);
-    $role = $roleQuery->fetch(PDO::FETCH_ASSOC);
-    $skillsQuery = $connection->prepare(
-        'SELECT s.skill_id, s.name
-         FROM job_role_skill rs
-         JOIN skill s ON s.skill_id = rs.skill_id
-         WHERE rs.job_role_id = ?
-         ORDER BY s.name'
-    );
-    $skillsQuery->execute([$roleId]);
-    $role['skills'] = $skillsQuery->fetchAll(PDO::FETCH_ASSOC);
+    return $jsonResponse($response, $getJobRole($connection, $roleId), 201);
+});
+// ---------------------------------------------------------------------
 
-    return $jsonResponse($response, $role, 201);
+//ENDPOINT JOB ROLE NAME
+// ---------------------------------------------------------------------
+$app->patch('/job-roles/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getJobRole) {
+    $body = $requestBody($request);
+    if (!is_array($body) || !isset($body['name']) || !is_string($body['name'])) {
+        return $jsonResponse($response, ['error' => 'A non-empty role name is required.'], 400);
+    }
+    $name = trim($body['name']);
+    if ($name === '' || strlen($name) > 150) {
+        return $jsonResponse($response, ['error' => 'The role name must contain 1 to 150 characters.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    try {
+        $update = $connection->prepare('UPDATE job_role SET name = ? WHERE job_role_id = ?');
+        $update->execute([$name, (int) $args['id']]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A role with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    $role = $getJobRole($connection, (int) $args['id']);
+    if (!$role) {
+        return $jsonResponse($response, ['error' => 'Job role not found.'], 404);
+    }
+    return $jsonResponse($response, $role);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT REPLACE JOB ROLE SKILLS
+// ---------------------------------------------------------------------
+$app->put('/job-roles/{id:\d+}/skills', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getJobRole, $validateIdList) {
+    $body = $requestBody($request);
+    $skillIds = is_array($body) ? $validateIdList($body['skills'] ?? null) : false;
+    if ($skillIds === false) {
+        return $jsonResponse($response, ['error' => 'skills must be a list of positive skill IDs.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $roleId = (int) $args['id'];
+    if (!$getJobRole($connection, $roleId)) {
+        return $jsonResponse($response, ['error' => 'Job role not found.'], 404);
+    }
+    $activeSkillQuery = $connection->prepare(
+        'SELECT COUNT(*) FROM skill WHERE skill_id = ? AND is_active = TRUE'
+    );
+    foreach ($skillIds as $skillId) {
+        $activeSkillQuery->execute([$skillId]);
+        if ((int) $activeSkillQuery->fetchColumn() === 0) {
+            return $jsonResponse($response, ['error' => 'A selected skill was not found or is inactive.'], 400);
+        }
+    }
+
+    $connection->beginTransaction();
+    try {
+        $delete = $connection->prepare('DELETE FROM job_role_skill WHERE job_role_id = ?');
+        $delete->execute([$roleId]);
+        $insert = $connection->prepare(
+            'INSERT INTO job_role_skill (job_role_id, skill_id) VALUES (?, ?)'
+        );
+        foreach ($skillIds as $skillId) {
+            $insert->execute([$roleId, $skillId]);
+        }
+        $connection->commit();
+    } catch (Throwable $error) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        throw $error;
+    }
+
+    return $jsonResponse($response, $getJobRole($connection, $roleId));
 });
 // ---------------------------------------------------------------------
 
@@ -250,20 +360,33 @@ $app->post('/job-roles', function (Request $request, Response $response) use ($j
 // ---------------------------------------------------------------------
 $app->get('/skills', function (Request $request, Response $response) use ($jsonResponse) {
     $skills = (new db())->connect()->query(
-        'SELECT skill_id, name FROM skill WHERE is_active = TRUE ORDER BY name'
+        'SELECT skill_id, name, category, esco_id, esco_title
+         FROM skill
+         WHERE is_active = TRUE
+         ORDER BY name'
     )->fetchAll(PDO::FETCH_ASSOC);
 
     return $jsonResponse($response, $skills);
 });
+// ---------------------------------------------------------------------
 
-$app->post('/skills', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+
+//ENDPOINT SKILLS NEW
+// ---------------------------------------------------------------------
+$app->post('/skills', function (Request $request, Response $response) use ($jsonResponse, $requestBody, $getSkill) {
     $body = $requestBody($request);
-    $name = is_array($body) && isset($body['name']) && is_string($body['name'])
-        ? trim($body['name'])
-        : '';
-    if ($name === '') {
+    if (!is_array($body) || !isset($body['name']) || !is_string($body['name'])) {
         return $jsonResponse($response, ['error' => 'A skill name is required.'], 400);
     }
+    $name = trim($body['name']);
+    $category = $body['category'] ?? null;
+    if ($name === '' || strlen($name) > 255) {
+        return $jsonResponse($response, ['error' => 'The skill name must contain 1 to 255 characters.'], 400);
+    }
+    if ($category !== null && (!is_string($category) || strlen(trim($category)) > 150)) {
+        return $jsonResponse($response, ['error' => 'category must be text of at most 150 characters or null.'], 400);
+    }
+    $category = $category === null ? null : trim($category);
 
     $connection = (new db())->connect();
     $findSkill = $connection->prepare('SELECT skill_id, name, is_active FROM skill WHERE name = ?');
@@ -271,19 +394,20 @@ $app->post('/skills', function (Request $request, Response $response) use ($json
     $existingSkill = $findSkill->fetch(PDO::FETCH_ASSOC);
     if ($existingSkill) {
         if (!(bool) $existingSkill['is_active']) {
-            $activate = $connection->prepare('UPDATE skill SET is_active = TRUE WHERE skill_id = ?');
-            $activate->execute([$existingSkill['skill_id']]);
-            $existingSkill['is_active'] = 1;
-            return $jsonResponse($response, $existingSkill);
+            $activate = $connection->prepare(
+                'UPDATE skill SET is_active = TRUE, category = ? WHERE skill_id = ?'
+            );
+            $activate->execute([$category, $existingSkill['skill_id']]);
+            return $jsonResponse($response, $getSkill($connection, (int) $existingSkill['skill_id']));
         }
         return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
     }
 
     try {
         $insert = $connection->prepare(
-            'INSERT INTO skill (name, is_active) VALUES (?, TRUE)'
+            'INSERT INTO skill (name, category, is_active) VALUES (?, ?, TRUE)'
         );
-        $insert->execute([$name]);
+        $insert->execute([$name, $category]);
     } catch (PDOException $error) {
         if ($error->getCode() === '23000') {
             return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
@@ -291,16 +415,62 @@ $app->post('/skills', function (Request $request, Response $response) use ($json
         throw $error;
     }
 
-    $query = $connection->prepare('SELECT skill_id, name FROM skill WHERE skill_id = ?');
-    $query->execute([(int) $connection->lastInsertId()]);
-    return $jsonResponse($response, $query->fetch(PDO::FETCH_ASSOC), 201);
+    return $jsonResponse($response, $getSkill($connection, (int) $connection->lastInsertId()), 201);
 });
 // ---------------------------------------------------------------------
 
+//ENDPOINT SKILLS ESCO
+// ---------------------------------------------------------------------
+$app->post('/skills/esco', function (Request $request, Response $response) use ($jsonResponse, $requestBody, $getSkill) {
+    $body = $requestBody($request);
+    if (!is_array($body)) {
+        return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
+    }
+    foreach (['name', 'esco_id', 'esco_title'] as $field) {
+        if (!isset($body[$field]) || !is_string($body[$field]) || trim($body[$field]) === '') {
+            return $jsonResponse($response, ['error' => "$field is required."], 400);
+        }
+    }
+
+    $name = trim($body['name']);
+    $escoId = trim($body['esco_id']);
+    $escoTitle = trim($body['esco_title']);
+    if (strlen($name) > 255 || strlen($escoId) > 255 || strlen($escoTitle) > 255) {
+        return $jsonResponse($response, ['error' => 'Skill and ESCO values cannot exceed 255 characters.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $find = $connection->prepare('SELECT skill_id FROM skill WHERE esco_id = ?');
+    $find->execute([$escoId]);
+    $existingId = $find->fetchColumn();
+    if ($existingId !== false) {
+        return $jsonResponse($response, $getSkill($connection, (int) $existingId));
+    }
+
+    try {
+        $insert = $connection->prepare(
+            'INSERT INTO skill (name, esco_id, esco_title, is_active) VALUES (?, ?, ?, TRUE)'
+        );
+        $insert->execute([$name, $escoId, $escoTitle]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            $find->execute([$escoId]);
+            $existingId = $find->fetchColumn();
+            if ($existingId !== false) {
+                return $jsonResponse($response, $getSkill($connection, (int) $existingId));
+            }
+            return $jsonResponse($response, ['error' => 'A skill with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    return $jsonResponse($response, $getSkill($connection, (int) $connection->lastInsertId()), 201);
+});
+// ---------------------------------------------------------------------
 
 //ENDPOINT SKILLS ID
 // ---------------------------------------------------------------------
-$app->patch('/skills/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody) {
+$app->patch('/skills/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getSkill) {
     $body = $requestBody($request);
     if (!is_array($body)) {
         return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
@@ -313,11 +483,18 @@ $app->patch('/skills/{id:\d+}', function (Request $request, Response $response, 
             return $jsonResponse($response, ['error' => 'A skill name must be text.'], 400);
         }
         $name = trim($body['name']);
-        if ($name === '') {
-            return $jsonResponse($response, ['error' => 'A skill name cannot be empty.'], 400);
+        if ($name === '' || strlen($name) > 255) {
+            return $jsonResponse($response, ['error' => 'The skill name must contain 1 to 255 characters.'], 400);
         }
         $updates[] = 'name = ?';
         $values[] = $name;
+    }
+    if (array_key_exists('category', $body)) {
+        if ($body['category'] !== null && (!is_string($body['category']) || strlen(trim($body['category'])) > 150)) {
+            return $jsonResponse($response, ['error' => 'category must be text of at most 150 characters or null.'], 400);
+        }
+        $updates[] = 'category = ?';
+        $values[] = $body['category'] === null ? null : trim($body['category']);
     }
     if (array_key_exists('is_active', $body)) {
         if (!is_bool($body['is_active'])) {
@@ -327,7 +504,7 @@ $app->patch('/skills/{id:\d+}', function (Request $request, Response $response, 
         $values[] = $body['is_active'] ? 1 : 0;
     }
     if ($updates === []) {
-        return $jsonResponse($response, ['error' => 'A skill name or active status is required.'], 400);
+        return $jsonResponse($response, ['error' => 'At least one skill field must be provided.'], 400);
     }
 
     $connection = (new db())->connect();
@@ -344,9 +521,7 @@ $app->patch('/skills/{id:\d+}', function (Request $request, Response $response, 
         throw $error;
     }
 
-    $query = $connection->prepare('SELECT skill_id, name, is_active FROM skill WHERE skill_id = ?');
-    $query->execute([(int) $args['id']]);
-    $skill = $query->fetch(PDO::FETCH_ASSOC);
+    $skill = $getSkill($connection, (int) $args['id']);
     if (!$skill) {
         return $jsonResponse($response, ['error' => 'Skill not found.'], 404);
     }
@@ -391,6 +566,9 @@ $app->get('/employees', function (Request $request, Response $response) {
 });
 // ---------------------------------------------------------------------
 
+
+//ENDPOINT NEW EMPLOYEE
+// ---------------------------------------------------------------------
 $app->post('/employees', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
     $body = $requestBody($request);
     if (!is_array($body)) {
@@ -446,7 +624,10 @@ $app->post('/employees', function (Request $request, Response $response) use ($j
         throw $error;
     }
 });
+// ---------------------------------------------------------------------
 
+//ENDPOINT ONE EMPLOYEE ALL INFO REGARDING SKILLS
+// ---------------------------------------------------------------------
 $app->post('/employees/{id:\d+}/job-roles', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getEmployeeSkills) {
     $body = $requestBody($request);
     $roleId = is_array($body) ? filter_var($body['job_role_id'] ?? null, FILTER_VALIDATE_INT) : false;
@@ -494,7 +675,22 @@ $app->post('/employees/{id:\d+}/job-roles', function (Request $request, Response
 
     return $jsonResponse($response, $getEmployeeSkills($connection, $employeeId));
 });
+// ---------------------------------------------------------------------
 
+//ENDPOINT DELETE EMPLOYEE JOB ROLE
+// ---------------------------------------------------------------------
+$app->delete('/employees/{id:\d+}/job-roles/{roleId:\d+}', function (Request $request, Response $response, $args) {
+    $connection = (new db())->connect();
+    $delete = $connection->prepare(
+        'DELETE FROM employee_job_role WHERE employee_id = ? AND job_role_id = ?'
+    );
+    $delete->execute([(int) $args['id'], (int) $args['roleId']]);
+    return $response->withStatus(204);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT ALL EMPLOYEE ALL INFO REGARDING SKILLS
+// ---------------------------------------------------------------------
 $app->post('/employees/{id:\d+}/skills', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getEmployeeSkills) {
     $body = $requestBody($request);
     $skillId = is_array($body) ? filter_var($body['skill_id'] ?? null, FILTER_VALIDATE_INT) : false;
@@ -524,7 +720,10 @@ $app->post('/employees/{id:\d+}/skills', function (Request $request, Response $r
 
     return $jsonResponse($response, $getEmployeeSkills($connection, $employeeId));
 });
+// ---------------------------------------------------------------------
 
+//ENDPOINT ONE EMPLOYEE ALL INFO REGARDING SKILLS
+// ---------------------------------------------------------------------
 $app->delete('/employees/{id:\d+}/skills/{skillId:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse) {
     $connection = (new db())->connect();
     $delete = $connection->prepare(
@@ -534,6 +733,7 @@ $app->delete('/employees/{id:\d+}/skills/{skillId:\d+}', function (Request $requ
 
     return $jsonResponse($response, ['deleted' => $delete->rowCount() > 0]);
 });
+// ---------------------------------------------------------------------
 
 //ENDPOINT ONE EMPLOYEE ALL INFO
 // ---------------------------------------------------------------------
@@ -556,7 +756,10 @@ $app->get('/employees/{id:\d+}', function (Request $request, Response $response,
 // ---------------------------------------------------------------------
 $app->get('/certificates', function (Request $request, Response $response) {
     $names = (new db())->connect()
-        ->query('SELECT * FROM certificate_type')
+        ->query(
+            'SELECT certificate_type_id, name, description, validity_period_months, category, is_active
+             FROM certificate_type'
+        )
         ->fetchAll(PDO::FETCH_ASSOC);
 
     $json = json_encode($names);
@@ -566,6 +769,131 @@ $app->get('/certificates', function (Request $request, Response $response) {
 
     $response->getBody()->write($json);
     return $response;
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT NEW CERTIFICATE TYPE
+// ---------------------------------------------------------------------
+$app->post('/certificates', function (Request $request, Response $response) use ($jsonResponse, $requestBody, $getCertificateType) {
+    $body = $requestBody($request);
+    if (!is_array($body) || !isset($body['name']) || !is_string($body['name'])) {
+        return $jsonResponse($response, ['error' => 'A certificate name is required.'], 400);
+    }
+
+    $name = trim($body['name']);
+    $description = $body['description'] ?? null;
+    $category = $body['category'] ?? null;
+    $validityPeriod = $body['validity_period_months'] ?? null;
+    $isActive = $body['is_active'] ?? true;
+    if ($name === '' || strlen($name) > 255) {
+        return $jsonResponse($response, ['error' => 'The certificate name must contain 1 to 255 characters.'], 400);
+    }
+    if ($description !== null && !is_string($description)) {
+        return $jsonResponse($response, ['error' => 'description must be text or null.'], 400);
+    }
+    if ($category !== null && (!is_string($category) || strlen(trim($category)) > 150)) {
+        return $jsonResponse($response, ['error' => 'category must be text of at most 150 characters or null.'], 400);
+    }
+    if ($validityPeriod !== null && (filter_var($validityPeriod, FILTER_VALIDATE_INT) === false || (int) $validityPeriod < 0)) {
+        return $jsonResponse($response, ['error' => 'validity_period_months must be a non-negative integer or null.'], 400);
+    }
+    if (!is_bool($isActive)) {
+        return $jsonResponse($response, ['error' => 'is_active must be a boolean.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    try {
+        $insert = $connection->prepare(
+            'INSERT INTO certificate_type (name, description, category, validity_period_months, is_active)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $insert->execute([
+            $name,
+            $description,
+            $category === null ? null : trim($category),
+            $validityPeriod === null ? null : (int) $validityPeriod,
+            $isActive ? 1 : 0,
+        ]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A certificate with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    return $jsonResponse($response, $getCertificateType($connection, (int) $connection->lastInsertId()), 201);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT UPDATE CERTIFICATE TYPE
+// ---------------------------------------------------------------------
+$app->patch('/certificates/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getCertificateType) {
+    $body = $requestBody($request);
+    if (!is_array($body)) {
+        return $jsonResponse($response, ['error' => 'A JSON request body is required.'], 400);
+    }
+
+    $updates = [];
+    $values = [];
+    if (array_key_exists('name', $body)) {
+        if (!is_string($body['name']) || trim($body['name']) === '' || strlen(trim($body['name'])) > 255) {
+            return $jsonResponse($response, ['error' => 'The certificate name must contain 1 to 255 characters.'], 400);
+        }
+        $updates[] = 'name = ?';
+        $values[] = trim($body['name']);
+    }
+    if (array_key_exists('description', $body)) {
+        if ($body['description'] !== null && !is_string($body['description'])) {
+            return $jsonResponse($response, ['error' => 'description must be text or null.'], 400);
+        }
+        $updates[] = 'description = ?';
+        $values[] = $body['description'];
+    }
+    if (array_key_exists('category', $body)) {
+        if ($body['category'] !== null && (!is_string($body['category']) || strlen(trim($body['category'])) > 150)) {
+            return $jsonResponse($response, ['error' => 'category must be text of at most 150 characters or null.'], 400);
+        }
+        $updates[] = 'category = ?';
+        $values[] = $body['category'] === null ? null : trim($body['category']);
+    }
+    if (array_key_exists('validity_period_months', $body)) {
+        $validityPeriod = $body['validity_period_months'];
+        if ($validityPeriod !== null && (filter_var($validityPeriod, FILTER_VALIDATE_INT) === false || (int) $validityPeriod < 0)) {
+            return $jsonResponse($response, ['error' => 'validity_period_months must be a non-negative integer or null.'], 400);
+        }
+        $updates[] = 'validity_period_months = ?';
+        $values[] = $validityPeriod === null ? null : (int) $validityPeriod;
+    }
+    if (array_key_exists('is_active', $body)) {
+        if (!is_bool($body['is_active'])) {
+            return $jsonResponse($response, ['error' => 'is_active must be a boolean.'], 400);
+        }
+        $updates[] = 'is_active = ?';
+        $values[] = $body['is_active'] ? 1 : 0;
+    }
+    if ($updates === []) {
+        return $jsonResponse($response, ['error' => 'At least one certificate field must be provided.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $values[] = (int) $args['id'];
+    try {
+        $update = $connection->prepare(
+            'UPDATE certificate_type SET ' . implode(', ', $updates) . ' WHERE certificate_type_id = ?'
+        );
+        $update->execute($values);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A certificate with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    $certificateType = $getCertificateType($connection, (int) $args['id']);
+    if (!$certificateType) {
+        return $jsonResponse($response, ['error' => 'Certificate type not found.'], 404);
+    }
+    return $jsonResponse($response, $certificateType);
 });
 // ---------------------------------------------------------------------
 
@@ -583,6 +911,131 @@ $app->get('/certificates/{name}', function (Request $request, Response $response
 
     $response->getBody()->write($json);
     return $response;
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT ALL COUNTRIES
+// ---------------------------------------------------------------------
+$app->get('/countries', function (Request $request, Response $response) use ($jsonResponse) {
+    $countries = (new db())->connect()
+        ->query('SELECT country_id, name, code FROM country ORDER BY name')
+        ->fetchAll(PDO::FETCH_ASSOC);
+    return $jsonResponse($response, $countries);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT NEW COUNTRY
+// ---------------------------------------------------------------------
+$app->post('/countries', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+    $body = $requestBody($request);
+    if (!is_array($body) || !isset($body['name']) || !is_string($body['name'])) {
+        return $jsonResponse($response, ['error' => 'A country name is required.'], 400);
+    }
+    $name = trim($body['name']);
+    $code = $body['code'] ?? null;
+    if ($name === '' || strlen($name) > 255) {
+        return $jsonResponse($response, ['error' => 'The country name must contain 1 to 255 characters.'], 400);
+    }
+    if (!is_string($code) || !preg_match('/^[A-Za-z]{2}$/D', $code)) {
+        return $jsonResponse($response, ['error' => 'code must contain exactly two letters.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    try {
+        $insert = $connection->prepare('INSERT INTO country (name, code) VALUES (?, ?)');
+        $insert->execute([$name, strtoupper($code)]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'A country with this name already exists.'], 409);
+        }
+        throw $error;
+    }
+
+    $query = $connection->prepare('SELECT country_id, name, code FROM country WHERE country_id = ?');
+    $query->execute([(int) $connection->lastInsertId()]);
+    return $jsonResponse($response, $query->fetch(PDO::FETCH_ASSOC), 201);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT DELETE COUNTRY
+// ---------------------------------------------------------------------
+$app->delete('/countries/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse) {
+    $connection = (new db())->connect();
+    $countryId = (int) $args['id'];
+    $exists = $connection->prepare('SELECT COUNT(*) FROM country WHERE country_id = ?');
+    $exists->execute([$countryId]);
+    if ((int) $exists->fetchColumn() === 0) {
+        return $jsonResponse($response, ['error' => 'Country not found.'], 404);
+    }
+    $locations = $connection->prepare('SELECT COUNT(*) FROM location WHERE country_id = ?');
+    $locations->execute([$countryId]);
+    if ((int) $locations->fetchColumn() > 0) {
+        return $jsonResponse($response, ['error' => 'Country cannot be deleted while locations refer to it.'], 409);
+    }
+
+    $delete = $connection->prepare('DELETE FROM country WHERE country_id = ?');
+    try {
+        $delete->execute([$countryId]);
+    } catch (PDOException $error) {
+        if ($error->getCode() === '23000') {
+            return $jsonResponse($response, ['error' => 'Country cannot be deleted while locations refer to it.'], 409);
+        }
+        throw $error;
+    }
+    return $response->withStatus(204);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT ALL LOCATIONS
+// ---------------------------------------------------------------------
+$app->get('/locations', function (Request $request, Response $response) use ($jsonResponse) {
+    $locations = (new db())->connect()
+        ->query('SELECT location_id, name, country_id FROM location ORDER BY name')
+        ->fetchAll(PDO::FETCH_ASSOC);
+    return $jsonResponse($response, $locations);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT NEW LOCATION
+// ---------------------------------------------------------------------
+$app->post('/locations', function (Request $request, Response $response) use ($jsonResponse, $requestBody) {
+    $body = $requestBody($request);
+    if (!is_array($body) || !isset($body['name']) || !is_string($body['name'])) {
+        return $jsonResponse($response, ['error' => 'A location name is required.'], 400);
+    }
+    $name = trim($body['name']);
+    $countryId = filter_var($body['country_id'] ?? null, FILTER_VALIDATE_INT);
+    if ($name === '' || strlen($name) > 255 || $countryId === false || $countryId < 1) {
+        return $jsonResponse($response, ['error' => 'A valid location name and country_id are required.'], 400);
+    }
+
+    $connection = (new db())->connect();
+    $countryExists = $connection->prepare('SELECT COUNT(*) FROM country WHERE country_id = ?');
+    $countryExists->execute([$countryId]);
+    if ((int) $countryExists->fetchColumn() === 0) {
+        return $jsonResponse($response, ['error' => 'Country not found.'], 404);
+    }
+
+    $insert = $connection->prepare('INSERT INTO location (name, country_id) VALUES (?, ?)');
+    $insert->execute([$name, $countryId]);
+    $query = $connection->prepare(
+        'SELECT location_id, name, country_id FROM location WHERE location_id = ?'
+    );
+    $query->execute([(int) $connection->lastInsertId()]);
+    return $jsonResponse($response, $query->fetch(PDO::FETCH_ASSOC), 201);
+});
+// ---------------------------------------------------------------------
+
+//ENDPOINT DELETE LOCATION
+// ---------------------------------------------------------------------
+$app->delete('/locations/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse) {
+    $connection = (new db())->connect();
+    $delete = $connection->prepare('DELETE FROM location WHERE location_id = ?');
+    $delete->execute([(int) $args['id']]);
+    if ($delete->rowCount() === 0) {
+        return $jsonResponse($response, ['error' => 'Location not found.'], 404);
+    }
+    return $response->withStatus(204);
 });
 // ---------------------------------------------------------------------
 

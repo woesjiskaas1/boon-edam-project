@@ -84,6 +84,9 @@ export async function getJobRoles() {
     name: row.name,
     description: row.description ?? "",
     defaultSkills: row.skills.map((skill) => skill.skill_id),
+    escoUri: row.esco_uri ?? null,
+    escoCode: row.esco_code ?? null,
+    escoTitle: row.esco_title ?? null,
   }));
 }
 
@@ -102,6 +105,7 @@ export async function getSkills() {
     id: row.skill_id,
     name: row.name,
     category: row.category ?? "",
+    escoUri: row.esco_id ?? null,
   }));
 }
 
@@ -180,21 +184,51 @@ const skillFromDatabase = (row) => ({
   id: row.skill_id,
   name: row.name,
   category: row.category ?? "",
+  escoUri: row.esco_id ?? null,
 });
 
 // POST: maakt een nieuwe skill aan (Skills-pagina).
-export async function createSkill(name) {
-  const row = await sendJson("POST", `${API_URL}/skills`, { name: name });
+export async function createSkill({ name, category, escoUri }) {
+  const row = escoUri
+    ? await sendJson("POST", `${API_URL}/skills/esco`, {
+      name: name,
+      esco_id: escoUri,
+      esco_title: name,
+    })
+    : await sendJson("POST", `${API_URL}/skills`, { name: name, category: category ?? null });
   return skillFromDatabase(row);
 }
 
 // POST: maakt een rol met de gekozen standaard skills.
-export async function createJobRole({ name, description, skills }) {
+export async function createJobRole({
+  name,
+  description,
+  skills,
+  escoUri = null,
+  escoCode = null,
+  escoTitle = null,
+}) {
+  const skillIds = [];
+  for (const skill of skills) {
+    if (skill.escoUri) {
+      const savedSkill = await sendJson("POST", `${API_URL}/skills/esco`, {
+        name: skill.name,
+        esco_id: skill.escoUri,
+        esco_title: skill.name,
+      });
+      skillIds.push(savedSkill.skill_id);
+    } else {
+      skillIds.push(skill.id);
+    }
+  }
+
   const row = await sendJson("POST", `${API_URL}/job-roles`, {
     name: name.trim(),
     description: description.trim() || null,
-    skill_ids: skills.filter((skill) => !skill.escoUri).map((skill) => skill.id),
-    new_skills: skills.filter((skill) => skill.escoUri).map((skill) => skill.name),
+    skills: [...new Set(skillIds)],
+    esco_uri: escoUri,
+    esco_code: escoCode,
+    esco_title: escoTitle,
   });
 
   return {
@@ -203,12 +237,18 @@ export async function createJobRole({ name, description, skills }) {
     description: row.description ?? "",
     defaultSkills: row.skills.map((skill) => skill.skill_id),
     roleSkills: row.skills.map(skillFromDatabase),
+    escoUri: row.esco_uri ?? null,
+    escoCode: row.esco_code ?? null,
+    escoTitle: row.esco_title ?? null,
   };
 }
 
 // PATCH: wijzigt de naam van een skill.
-export async function updateSkill(skillId, name) {
-  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, { name: name });
+export async function updateSkill(skillId, name, category) {
+  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, {
+    name: name,
+    category: category ?? null,
+  });
   return skillFromDatabase(row);
 }
 

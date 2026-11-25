@@ -97,16 +97,24 @@ Vite-ontwikkelserver.
 | `/first-names` | Voornamen van medewerkers. |
 | `/employees` | Alle medewerkers uit de database. |
 | `/employees/{id}` | Medewerker met een numeriek database-ID. |
-| `/certificates` en `/certificates/{name}` | Certificaattypen, eventueel geselecteerd op naam. |
+| `/certificates` en `/certificates/{name}` | Certificaattypen, eventueel geselecteerd op naam; bevat `category`. |
+| `POST /certificates`, `PATCH /certificates/{id}` | Certificaattypen toevoegen en bewerken. |
+| `/job-roles` | Actieve functies, inclusief ESCO-velden en gekoppelde actieve skills. |
+| `POST /job-roles`, `PATCH /job-roles/{id}` | Functies toevoegen en de Boon Edam-naam bewerken. |
+| `PUT /job-roles/{id}/skills` | De volledige lijst standaard skills van een functie vervangen. |
+| `/skills` | Actieve skills, inclusief `category`, `esco_id` en `esco_title`. |
+| `POST /skills`, `PATCH /skills/{id}`, `POST /skills/esco` | Skills toevoegen, bewerken, deactiveren of op basis van ESCO toevoegen. |
+| `/countries` en `/locations` | Landen en vestigingen opvragen en toevoegen; verwijderen kan via `DELETE /countries/{id}` en `DELETE /locations/{id}`. |
 | `/employee_certificates` en `/employee_certificates/{id}` | Certificaten van alle medewerkers of één medewerker. |
 | `/employee_training` en `/employee_training/{id}` | Trainingen van alle medewerkers of één medewerker. |
 | `/employee_skills` en `/employee_skills/{id}` | Skills van alle medewerkers of één medewerker. |
 | `/employee_files` en `/employee_files/{id}` | Bestanden van alle medewerkers of één medewerker. |
 
-De website gebruikt ook `GET /employee-job-roles`, `GET /employee-skills`,
-`GET /job-roles` en `GET /skills`. Medewerkers toevoegen gebruikt `POST /employees`,
+De website gebruikt ook `GET /employee-job-roles` en `GET /employee-skills`.
+Medewerkers toevoegen gebruikt `POST /employees`,
 `POST /employees/{id}/job-roles`, `POST /employees/{id}/skills` en
-`DELETE /employees/{id}/skills/{skillId}`. Het koppelen van een functie voegt
+`DELETE /employees/{id}/skills/{skillId}`. Functies van medewerkers ontkoppelen
+kan met `DELETE /employees/{id}/job-roles/{roleId}`. Het koppelen van een functie voegt
 de standaard skills van die functie toe. Bestaande voorbeeldmedewerkers
 krijgen niet automatisch een functie toegewezen.
 Rollen toevoegen gebruikt `POST /job-roles`; skills toevoegen en bewerken
