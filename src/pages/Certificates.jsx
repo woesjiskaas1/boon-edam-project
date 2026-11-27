@@ -18,7 +18,7 @@ const sortOptions = [
   { value: "employees:ascending", label: "Minste medewerkers" },
 ];
 
-function Certificates({ certificates, employees = [], isExample = false, notice, onSaveCertificate, onDeleteCertificate }) {
+function Certificates({ certificates, employees = [], isExample = false, notice, onSaveCertificate, onDeleteCertificate, onImport }) {
   const [editor, setEditor] = useState(null);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [certificateDetails, setCertificateDetails] = useState(null);
@@ -84,9 +84,14 @@ function Certificates({ certificates, employees = [], isExample = false, notice,
           <h1 id="certificates-page-title">Certificaten</h1>
           <p>{notice || "Beheer de certificaten binnen je organisatie."}</p>
         </div>
-        <Button variant="primary" onClick={() => openEditor()}>
-          <span aria-hidden="true">+</span> Certificaat toevoegen
-        </Button>
+        <div className="employees-header-actions">
+          <Button variant="secondary" onClick={onImport}>
+            Importeren
+          </Button>
+          <Button variant="primary" onClick={() => openEditor()}>
+            <span aria-hidden="true">+</span> Certificaat toevoegen
+          </Button>
+        </div>
       </header>
 
       <div className="certificates-toolbar">

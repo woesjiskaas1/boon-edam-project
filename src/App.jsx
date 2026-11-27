@@ -18,13 +18,14 @@ import initialLocations from "./data/locations";
 import Skills from "./pages/Skills";
 import Certificates from "./pages/Certificates";
 
-import ImportEmployees from "./pages/ImportEmployees";
+import ImportData from "./pages/ImportData";
+import skillCategories from "./data/skillCategories";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
 import AddEmployee from "./pages/AddEmployee";
-import exampleCertificates from "./data/certificates";
+import exampleCertificates, { certificateCategories } from "./data/certificates";
 import exampleEmployees from "./data/employees";
 import { getCertificates } from "./services/certificateService";
 
@@ -265,6 +266,46 @@ function App() {
     ]);
   };
 
+  // ---------- Importeren (rollen, skills, certificaten, landen) ----------
+  // Elke functie slaat één rij uit het importbestand op. Gaat het mis, dan
+  // gooit hij een fout; die vangt de pagina ImportData op en toont hem per rij.
+
+  // Eén rol opslaan, zonder naar de detailpagina te gaan (anders dan handleAddRole).
+  const handleImportRole = async (roleData) => {
+    const newRole = await createJobRole(roleData);
+    setJobRoles((current) => [...current, newRole]);
+  };
+
+  // Eén skill opslaan. De categorie staat (nog) niet in de database: die
+  // bewaren we in de state, net als bij handleSaveSkill.
+  const handleImportSkill = async ({ name, category }) => {
+    const created = await createSkill(name);
+    setSkills((current) => [...current, { ...created, category }]);
+  };
+
+  // Eén certificaat toevoegen. Certificaten gaan nog niet naar de database.
+  const handleImportCertificate = async ({ name, category, description }) => {
+    setCertificates((current) => [
+      ...current,
+      { id: `certificate-${crypto.randomUUID()}`, name, category, description, employeeIds: [] },
+    ]);
+  };
+
+  // Eén land (en eventueel een vestiging) toevoegen. Staat het land er al,
+  // dan voegen we het niet nog eens toe. We gebruiken "current" (de nieuwste
+  // state), omdat er tijdens het importeren al rijen bij gekomen kunnen zijn.
+  const handleImportLocation = async ({ country, location }) => {
+    setCountries((current) =>
+      current.some((item) => item.name === country.name) ? current : [...current, { code: country.code, name: country.name }]
+    );
+    if (location) {
+      const id = `${country.name}-${location}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      setLocations((current) =>
+        current.some((item) => item.id === id) ? current : [...current, { id, name: location, country: country.name }]
+      );
+    }
+  };
+
   const handleAddEmployee = async (formData) => {
     const savedEmployee = await createEmployee(formData);
 
@@ -393,13 +434,10 @@ function App() {
             <Route
               path="/medewerkers/importeren"
               element={
-                <ImportEmployees
-                  employees={employees}
-                  jobRoles={jobRoles}
-                  skills={skills}
-                  countries={countries}
-                  locations={locations}
-                  onImportEmployee={handleImportEmployee}
+                <ImportData
+                  type="employees"
+                  context={{ employees, jobRoles, skills, countries, locations }}
+                  onImportRow={handleImportEmployee}
                   onCancel={() => navigate("/medewerkers")}
                 />
               }
@@ -429,9 +467,22 @@ function App() {
                   skills={skills}
                   employees={employees}
                   onAddRole={() => navigate("/rollen/nieuw")}
+                  onImport={() => navigate("/rollen/importeren")}
                 />
               }
-/>
+            />
+            <Route
+              path="/rollen/importeren"
+              element={
+                <ImportData
+                  type="roles"
+                  context={{ jobRoles, skills }}
+                  onImportRow={handleImportRole}
+                  notice="Rollen opslaan werkt pas als de backend POST /job-roles heeft (Alex)."
+                  onCancel={() => navigate("/rollen")}
+                />
+              }
+            />
             <Route
               path="/rollen/nieuw"
               element={
@@ -465,6 +516,19 @@ function App() {
                   employees={employees}
                   onSaveSkill={handleSaveSkill}
                   onDeleteSkill={handleDeleteSkill}
+                  onImport={() => navigate("/skills/importeren")}
+                />
+              }
+            />
+            <Route
+              path="/skills/importeren"
+              element={
+                <ImportData
+                  type="skills"
+                  context={{ skills, categories: skillCategories }}
+                  onImportRow={handleImportSkill}
+                  notice="Skills opslaan werkt pas als de backend POST /skills heeft (Alex). De categorie bewaart de database nog niet."
+                  onCancel={() => navigate("/skills")}
                 />
               }
             />
@@ -478,6 +542,19 @@ function App() {
                   notice={certificatesNotice}
                   onSaveCertificate={handleSaveCertificate}
                   onDeleteCertificate={handleDeleteCertificate}
+                  onImport={() => navigate("/certificaten/importeren")}
+                />
+              }
+            />
+            <Route
+              path="/certificaten/importeren"
+              element={
+                <ImportData
+                  type="certificates"
+                  context={{ certificates, categories: certificateCategories }}
+                  onImportRow={handleImportCertificate}
+                  notice="Certificaten worden nog niet in de database opgeslagen: na verversen zijn ze weg."
+                  onCancel={() => navigate("/certificaten")}
                 />
               }
             />
@@ -502,7 +579,20 @@ function App() {
                   onDeleteCountry={handleDeleteCountry}
                   onAddLocation={handleAddLocation}
                   onDeleteLocation={handleDeleteLocation}
+                  onImport={() => navigate("/instellingen/landen-en-vestigingen/importeren")}
                   onBack={() => navigate("/instellingen")}
+                />
+              }
+            />
+            <Route
+              path="/instellingen/landen-en-vestigingen/importeren"
+              element={
+                <ImportData
+                  type="locations"
+                  context={{ countries, locations }}
+                  onImportRow={handleImportLocation}
+                  notice="Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg."
+                  onCancel={() => navigate("/instellingen/landen-en-vestigingen")}
                 />
               }
             />

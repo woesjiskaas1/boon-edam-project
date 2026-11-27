@@ -137,3 +137,70 @@ export const DUTCH_PREFIXES = [
   "op de", "op den", "op 't", "uit de", "uit den", "de la", "van", "de", "den", "der",
   "het", "'t", "te", "ten", "ter", "la", "le", "d'",
 ];
+
+// ---------- Kolomnamen voor de andere soorten import ----------
+// Zelfde idee als FIELD_ALIASES, maar dan voor rollen, skills, certificaten
+// en landen/vestigingen. "Naam" betekent hier de naam van de rol/skill/het certificaat.
+
+const NAME_WORDS = ["naam", "name", "titel", "title", "bezeichnung", "nom", "intitule", "nombre", "nome", "nazwa", "namn", "navn", "名称"];
+const DESCRIPTION_WORDS = [
+  "omschrijving", "beschrijving", "toelichting", "description", "beschreibung", "descripcion",
+  "descrizione", "opis", "beskrivning", "beskrivelse", "描述", "说明",
+];
+const CATEGORY_WORDS = [
+  "categorie", "category", "groep", "soort", "type", "kategorie", "categorie", "categoria",
+  "kategoria", "kategori", "类别", "分类",
+];
+const ESCO_WORDS = ["esco", "esco uri", "esco code", "esco-code", "isco", "isco code", "esco link"];
+
+export const ROLE_FIELD_ALIASES = {
+  name: [...NAME_WORDS, ...FIELD_ALIASES.roles],
+  description: DESCRIPTION_WORDS,
+  skills: FIELD_ALIASES.skills,
+  esco: ESCO_WORDS,
+};
+
+export const SKILL_FIELD_ALIASES = {
+  name: [...NAME_WORDS, ...FIELD_ALIASES.skills, "vaardigheid", "competentie", "fahigkeit", "kompetenz", "competence", "habilidad", "competenza"],
+  category: CATEGORY_WORDS,
+};
+
+export const CERTIFICATE_FIELD_ALIASES = {
+  name: [
+    ...NAME_WORDS, "certificaat", "certificaten", "diploma", "certificate", "certification",
+    "zertifikat", "nachweis", "certificat", "certificado", "certificato", "certyfikat", "certifikat", "证书",
+  ],
+  category: CATEGORY_WORDS,
+  description: DESCRIPTION_WORDS,
+};
+
+export const LOCATION_FIELD_ALIASES = {
+  country: FIELD_ALIASES.country,
+  location: FIELD_ALIASES.location,
+};
+
+// ---------- Categorieën ----------
+// Een categorie uit een buitenlands bestand ("Safety", "Sicherheit") koppelen
+// aan de Nederlandse categorie die het portaal al gebruikt.
+export const CATEGORY_ALIASES = {
+  Veiligheid: [
+    "veiligheid", "safety", "security", "health and safety", "hse", "sicherheit", "arbeitssicherheit",
+    "securite", "seguridad", "sicurezza", "bezpieczenstwo", "sakerhet", "sikkerhet", "安全",
+  ],
+  Techniek: [
+    "techniek", "technisch", "technical", "technology", "engineering", "technik", "technique",
+    "tecnica", "technika", "teknik", "teknisk", "技术",
+  ],
+  Communicatie: [
+    "communicatie", "communication", "kommunikation", "comunicacion", "comunicazione",
+    "komunikacja", "kommunikasjon", "沟通", "交流",
+  ],
+  Organisatie: [
+    "organisatie", "organisation", "organization", "organisation", "organizacion",
+    "organizzazione", "organizacja", "organisasjon", "组织",
+  ],
+  "Interne systemen": [
+    "interne systemen", "internal systems", "it systems", "systems", "interne systeme",
+    "systemes internes", "sistemas internos", "sistemi interni", "内部系统",
+  ],
+};

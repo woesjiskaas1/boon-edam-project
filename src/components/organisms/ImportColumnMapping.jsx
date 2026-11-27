@@ -1,9 +1,11 @@
 import Button from "../atoms/Button";
 import Select from "../atoms/Select";
-import { IMPORT_FIELDS } from "../../data/importAliases";
 
 // Stap 2: per kolom uit het bestand kiezen welk veld het is.
+// headerIndex -1 betekent: het bestand heeft geen kolomnamen.
 export default function ImportColumnMapping({
+  fields,
+  usesNameOrder,
   fileName,
   sheets,
   sheetIndex,
@@ -19,9 +21,10 @@ export default function ImportColumnMapping({
   onBack,
   onNext,
 }) {
-  const headers = rows[headerIndex] ?? [];
+  // Zonder kolomnamen heten de kolommen "Kolom 1", "Kolom 2"...
+  const headers = headerIndex >= 0 ? rows[headerIndex] ?? [] : (rows[0] ?? []).map(() => "");
   const examples = rows.slice(headerIndex + 1, headerIndex + 4);
-  const usesFullName = mapping.some((column) => column.field === "fullName");
+  const usesFullName = usesNameOrder && mapping.some((column) => column.field === "fullName");
 
   return (
     <div className="import-step">
@@ -45,6 +48,7 @@ export default function ImportColumnMapping({
           onChange={(event) => onHeaderChange(Number(event.target.value))}
           aria-label="Op welke rij staan de kolomnamen?"
         >
+          <option value={-1}>Geen kolomnamen (de eerste rij is al een gegeven)</option>
           {rows.slice(0, 10).map((row, index) => (
             <option key={index} value={index}>
               Kolomnamen staan op rij {index + 1}: {row.slice(0, 3).join(", ")}
@@ -84,7 +88,7 @@ export default function ImportColumnMapping({
                         aria-label={`Veld voor kolom ${header}`}
                       >
                         <option value="">Niet importeren</option>
-                        {IMPORT_FIELDS.map((field) => (
+                        {fields.map((field) => (
                           <option key={field.key} value={field.key}>{field.label}</option>
                         ))}
                       </Select>

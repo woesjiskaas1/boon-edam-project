@@ -9,7 +9,9 @@ import {
   COUNTRY_ALIASES,
   LOCATION_ALIASES,
   DUTCH_PREFIXES,
+  CATEGORY_ALIASES,
 } from "../data/importAliases.js";
+import { findCountryCode, dutchCountryName } from "./worldCountries.js";
 
 // ---------- Tekst vergelijkbaar maken ----------
 
@@ -28,17 +30,18 @@ export function normalizeText(value) {
 // ---------- Kolommen herkennen ----------
 
 // Welk veld hoort bij deze kolomkop? Geeft bijv. "firstName" of "" terug.
-export function guessFieldForHeader(header) {
+// "aliases" is de woordenlijst van het soort import (standaard: medewerkers).
+export function guessFieldForHeader(header, aliases = FIELD_ALIASES) {
   const text = normalizeText(header).replace(/[*:()]/g, "").trim();
   if (text === "") return "";
 
   // 1. Precies gelijk aan een bekende naam.
-  for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
-    if (aliases.some((alias) => normalizeText(alias) === text)) return field;
+  for (const [field, words] of Object.entries(aliases)) {
+    if (words.some((alias) => normalizeText(alias) === text)) return field;
   }
   // 2. Een bekende naam als los woord in de kop, bijv. "E-mail werk" of "Land (ISO)".
-  for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
-    if (aliases.some((alias) => alias.length > 3 && containsWord(text, normalizeText(alias)))) {
+  for (const [field, words] of Object.entries(aliases)) {
+    if (words.some((alias) => alias.length > 3 && containsWord(text, normalizeText(alias)))) {
       return field;
     }
   }
@@ -61,22 +64,25 @@ export function isSensitiveHeader(header) {
 
 // In welke rij staan de kolomkoppen? Soms staan er eerst een titel of lege
 // regels boven. We nemen de eerste rij (van de eerste 10) met minstens 2
-// herkende kolomnamen; anders gewoon de eerste rij.
-export function findHeaderRow(rows) {
-  for (let index = 0; index < Math.min(rows.length, 10); index += 1) {
-    const recognized = rows[index].filter((cell) => guessFieldForHeader(cell) !== "").length;
-    if (recognized >= 2) return index;
-  }
-  return 0;
+// herkende kolomnamen. Geen? Dan de eerste rij met 1 herkende kolom (bijv.
+// een lijst met alleen "Skill"). Anders gewoon de eerste rij.
+export function findHeaderRow(rows, aliases = FIELD_ALIASES) {
+  const firstRows = rows.slice(0, 10);
+  const counts = firstRows.map((row) => row.filter((cell) => guessFieldForHeader(cell, aliases) !== "").length);
+  const withTwo = counts.findIndex((count) => count >= 2);
+  if (withTwo !== -1) return withTwo;
+  const withOne = counts.findIndex((count) => count >= 1);
+  return withOne !== -1 ? withOne : 0;
 }
 
 // Voor elke kolom een voorstel: { field, sensitive }.
-// Elk veld maar één keer, behalve dat rollen/skills uit meerdere kolommen mogen komen.
-export function guessMapping(headers) {
+// Elk veld maar één keer, behalve de velden in "multiFields" (bijv. rollen en
+// skills mogen uit meerdere kolommen komen).
+export function guessMapping(headers, aliases = FIELD_ALIASES, multiFields = ["roles", "skills"]) {
   const used = new Set();
   return headers.map((header) => {
-    const field = guessFieldForHeader(header);
-    if (field && (!used.has(field) || field === "roles" || field === "skills")) {
+    const field = guessFieldForHeader(header, aliases);
+    if (field && (!used.has(field) || multiFields.includes(field))) {
       used.add(field);
       return { field, sensitive: false };
     }
@@ -192,7 +198,32 @@ export function matchCountry(raw, countries, learned = {}) {
     const aliases = COUNTRY_ALIASES[country.name] ?? [];
     if (aliases.some((alias) => normalizeText(alias) === text)) return country.name;
   }
+
+  // Alle andere landen van de wereld, in veel talen (zie worldCountries.js).
+  // Bijv. "España" -> ES -> "Spanje", als je Spanje zelf hebt toegevoegd.
+  const code = findCountryCode(raw);
+  if (code) {
+    const dutchName = normalizeText(dutchCountryName(code));
+    const found = countries.find(
+      (country) => normalizeText(country.code) === code.toLowerCase() || normalizeText(country.name) === dutchName
+    );
+    if (found) return found.name;
+  }
   return "";
+}
+
+// Een categorie koppelen: eerst aan een categorie die al bestaat, daarna via
+// vertalingen ("Safety" -> "Veiligheid"). Onbekend? Dan de tekst zelf, netjes.
+export function matchCategory(raw, knownCategories = []) {
+  const text = normalizeText(raw);
+  if (text === "") return "";
+  const existing = knownCategories.find((category) => normalizeText(category) === text);
+  if (existing) return existing;
+  for (const [category, aliases] of Object.entries(CATEGORY_ALIASES)) {
+    if (aliases.some((alias) => normalizeText(alias) === text)) return category;
+  }
+  const trimmed = String(raw).trim();
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
 // Vestiging koppelen, binnen het land. Geeft de vestigingsnaam terug, of "".
@@ -271,7 +302,11 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
     if (rawCountry === "") {
       errors.push("Geen land ingevuld");
     } else if (country === "") {
-      errors.push(`Land onbekend: "${rawCountry}"`);
+      // Kent de browser het land wel, maar staat het niet in het portaal?
+      const known = dutchCountryName(findCountryCode(rawCountry));
+      errors.push(known
+        ? `${known} staat nog niet bij Instellingen > Landen en vestigingen ("${rawCountry}")`
+        : `Land onbekend: "${rawCountry}"`);
       note("country", normalizeText(rawCountry), rawCountry);
     }
     const dutch = country === "Nederland" || country === "België";

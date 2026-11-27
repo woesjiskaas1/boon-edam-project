@@ -1,9 +1,9 @@
 import { useState } from "react";
 import Button from "../atoms/Button";
-import { IMPORT_FIELDS } from "../../data/importAliases";
 
 // Stap 1: een bestand kiezen (slepen of klikken) en uitleg wat er kan.
-export default function ImportUpload({ isReading, error, onFile, onDownloadTemplate }) {
+// fields, examples en notes komen uit de soort import (data/importTypes.js).
+export default function ImportUpload({ fields, examples, notes, isReading, error, onFile, onDownloadTemplate }) {
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDrop = (event) => {
@@ -42,24 +42,20 @@ export default function ImportUpload({ isReading, error, onFile, onDownloadTempl
         <div>
           <h2>Wat herkent het portaal?</h2>
           <p>
-            Kolommen worden automatisch herkend, ook in andere talen (bijv. <em>Vorname</em>,{" "}
-            <em>Prénom</em>, <em>First name</em>). Je kunt het daarna nog aanpassen.
+            Kolommen worden automatisch herkend, ook in andere talen (bijv.{" "}
+            {examples.map((example, index) => (
+              <span key={example}>{index > 0 && ", "}<em>{example}</em></span>
+            ))}
+            ). Je kunt het daarna nog aanpassen.
           </p>
           <ul className="import-field-list">
-            {IMPORT_FIELDS.map((field) => <li key={field.key}>{field.label}</li>)}
+            {fields.map((field) => <li key={field.key}>{field.label}</li>)}
           </ul>
         </div>
         <div>
           <h2>Goed om te weten</h2>
           <ul className="import-notes">
-            <li>Verplicht per medewerker: voornaam, achternaam, e-mailadres en land.</li>
-            <li>Landen mogen in elke taal of als landcode (DE, Deutschland, Allemagne, 德国).</li>
-            <li>Meerdere rollen of skills in één cel scheid je met ; of ,</li>
-            <li>
-              Gevoelige kolommen zoals geboortedatum, BSN, adres of salaris worden
-              altijd genegeerd en nooit opgeslagen.
-            </li>
-            <li>Er wordt niets opgeslagen voordat je alles hebt gecontroleerd.</li>
+            {notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
           <Button variant="secondary" onClick={onDownloadTemplate}>
             Voorbeeldbestand downloaden

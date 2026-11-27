@@ -1,16 +1,12 @@
 import { useMemo, useState } from "react";
+import NoDatabaseBadge from "../components/atoms/NoDatabaseBadge";
 import ImportUpload from "../components/organisms/ImportUpload";
 import ImportColumnMapping from "../components/organisms/ImportColumnMapping";
 import ImportReview from "../components/organisms/ImportReview";
 import ImportResult from "../components/organisms/ImportResult";
+import importTypes from "../data/importTypes";
 import { readImportFile, MAX_ROWS } from "../utils/importParser";
-import {
-  buildImportRows,
-  findHeaderRow,
-  guessMapping,
-  loadLearned,
-  saveLearned,
-} from "../utils/importMatching";
+import { findHeaderRow, guessMapping, loadLearned, saveLearned } from "../utils/importMatching";
 import "../styles/import.css";
 
 const STEPS = [
@@ -34,10 +30,38 @@ function downloadCsv(fileName, rows) {
   URL.revokeObjectURL(url);
 }
 
-// Medewerkers importeren uit een CSV- of Excel-bestand, in 4 stappen.
+// "Method not allowed" betekent: de backend heeft deze route (nog) niet.
+// Dat zeggen we in gewone taal, zodat je weet dat het niet aan je bestand ligt.
+function explainError(message) {
+  if (/method not allowed/i.test(message)) {
+    return "De backend kan dit nog niet opslaan (de route ontbreekt nog). Je bestand is in orde.";
+  }
+  return message;
+}
+
+// Lege keuzes: per soort onbekende waarde een leeg object.
+function emptyChoices(config) {
+  return Object.fromEntries(Object.keys(config.unresolvedTitles).map((kind) => [kind, {}]));
+}
+
+// Importeren uit een CSV- of Excel-bestand, in 4 stappen. Eén pagina voor
+// alle soorten (medewerkers, rollen, skills, certificaten, landen).
+//
+// Props:
+// - type:        welke soort, bijv. "roles" (zie data/importTypes.js)
+// - context:     wat het portaal al kent (medewerkers, rollen, landen...),
+//                nodig om te controleren en om dubbelen te vinden
+// - onImportRow: slaat één rij op (functie uit App.jsx); gooit een fout als het misgaat
+// - notice:      optioneel, bijv. "nog geen database" bij landen en certificaten
+// - onCancel:    terug naar de pagina waar je vandaan kwam
+//
 // De pagina bewaart alle state; de stappen zelf zijn organisms.
 // Er wordt pas iets opgeslagen in stap 4, na het controleren.
-function ImportEmployees({ employees, jobRoles, skills, countries, locations, onImportEmployee, onCancel }) {
+function ImportData({ type, context, onImportRow, notice, onCancel }) {
+  const config = importTypes[type];
+  // De woordenlijst voor kolomkoppen van deze soort: { veld: [woorden] }.
+  const aliases = Object.fromEntries(config.fields.map((field) => [field.key, field.aliases]));
+
   const [step, setStep] = useState("upload");
   // Stap 1
   const [isReading, setIsReading] = useState(false);
@@ -51,8 +75,11 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
   const [nameOrder, setNameOrder] = useState("first-last");
   // Stap 3
   const [learned] = useState(() => loadLearned());
-  const [choices, setChoices] = useState({ country: {}, location: {}, role: {}, skill: {} });
+  const [choices, setChoices] = useState(() => emptyChoices(config));
   const [remember, setRemember] = useState(true);
+  // Waarden die je al gekoppeld hebt. Die zijn daarna niet meer "onbekend",
+  // maar we laten ze wel staan, zodat je je keuze nog kunt veranderen.
+  const [pinned, setPinned] = useState({});
   // Rijen die de gebruiker zelf aan- of uitvinkt: Map(rijnummer -> true/false).
   const [overrides, setOverrides] = useState(new Map());
   // Stap 4
@@ -67,10 +94,10 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
   // ---------- Stap 1: bestand lezen ----------
   const startMapping = (allSheets, index) => {
     const sheetRows = allSheets[index]?.rows ?? [];
-    const header = findHeaderRow(sheetRows);
+    const header = findHeaderRow(sheetRows, aliases);
     setSheetIndex(index);
     setHeaderIndex(header);
-    setMapping(guessMapping(sheetRows[header] ?? []));
+    setMapping(guessMapping(sheetRows[header] ?? [], aliases, config.multiFields));
     // Veel Chinese tekens in het bestand? Dan staat de achternaam waarschijnlijk eerst.
     const hasChinese = sheetRows.slice(header + 1, header + 20).some((row) => row.some((cell) => /[㐀-鿿]/.test(cell)));
     setNameOrder(hasChinese ? "last-first" : "first-last");
@@ -99,11 +126,7 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
   };
 
   const downloadTemplate = () => {
-    downloadCsv("voorbeeld-medewerkers-importeren.csv", [
-      ["Voornaam", "Tussenvoegsel", "Achternaam", "E-mailadres", "Land", "Vestiging", "Rollen", "Skills"],
-      ["Piet", "van der", "Berg", "piet.vanderberg@boonedam.com", "Nederland", "Edam (hoofdkantoor)", "HR Manager", "Communicatie"],
-      ["Anna", "", "Müller", "anna.mueller@boonedam.com", "DE", "Kaarst", "IT Support; Project Manager", ""],
-    ]);
+    downloadCsv(`voorbeeld-${config.noun.many}-importeren.csv`, config.template);
   };
 
   // ---------- Stap 2: kolommen ----------
@@ -111,27 +134,33 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
     setMapping((current) => current.map((column, index) => (index === columnIndex ? { ...column, field } : column)));
   };
 
+  // Een andere rij als kolomnamen kiezen, of -1: het bestand heeft geen kolomnamen.
   const changeHeader = (index) => {
     setHeaderIndex(index);
-    setMapping(guessMapping(rows[index] ?? []));
+    if (index >= 0) {
+      setMapping(guessMapping(rows[index] ?? [], aliases, config.multiFields));
+      return;
+    }
+    // Zonder kolomnamen kunnen we niets raden. De eerste kolom wordt het
+    // belangrijkste veld (bijv. de naam van de skill); de rest kies je zelf.
+    setMapping((rows[0] ?? []).map((cell, columnIndex) => ({
+      field: columnIndex === 0 ? config.fields[0].key : "",
+      sensitive: false,
+    })));
   };
 
   const mapped = (field) => mapping.some((column) => column.field === field);
-  const mappingProblems = [];
-  if (!(mapped("firstName") && mapped("lastName")) && !mapped("fullName")) {
-    mappingProblems.push("Koppel een kolom voor de naam: Voornaam én Achternaam, of Volledige naam.");
-  }
-  if (!mapped("email")) mappingProblems.push("Koppel een kolom voor het e-mailadres.");
-  if (!mapped("country")) mappingProblems.push("Koppel een kolom voor het land.");
+  const mappingProblems = config.checkMapping(mapped);
 
   // ---------- Stap 3: controleren ----------
-  const context = { countries, locations, jobRoles, skills, employees, learned };
+  // useMemo: alles opnieuw controleren kost tijd bij grote bestanden, dus
+  // alleen als er echt iets verandert (een keuze, de kolommen...).
   const review = useMemo(
     () => (step === "review" || step === "import"
-      ? buildImportRows({ rows, headerIndex, mapping, nameOrder, context, choices })
-      : { rows: [], unresolved: { country: new Map(), location: new Map(), role: new Map(), skill: new Map() } }),
+      ? config.build({ rows, headerIndex, mapping, nameOrder, context: { ...context, learned }, choices })
+      : { rows: [], unresolved: {} }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [step, rows, headerIndex, mapping, nameOrder, choices, employees, jobRoles, skills, countries, locations]
+    [step, rows, headerIndex, mapping, nameOrder, choices, context]
   );
 
   // Standaard aangevinkt: "Klaar" en "Let op". Fouten kunnen nooit.
@@ -146,27 +175,31 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
     setOverrides((current) => new Map(current).set(line, !selected.has(line)));
   };
 
+  // Een keuze bij "Koppel onbekende waarden". Rollen en skills zijn id's
+  // (getallen); landen en vestigingen zijn namen (tekst).
   const setChoice = (kind, key, value) => {
+    const entry = review.unresolved[kind]?.get(key);
+    if (entry) {
+      setPinned((current) => ({ ...current, [kind]: new Map(current[kind]).set(key, entry) }));
+    }
     setChoices((current) => {
       const next = { ...current[kind] };
       if (value === "") delete next[key];
-      else next[key] = value === "ignore" || kind === "country" || kind === "location" ? value : Number(value);
+      else next[key] = value !== "ignore" && config.numericKinds.includes(kind) ? Number(value) : value;
       return { ...current, [kind]: next };
     });
   };
 
-  // De keuzes per soort onbekende waarde.
-  const options = {
-    country: () => countries.map((country) => ({ value: country.name, label: country.name })),
-    location: (key) => {
-      const country = key.split("|")[0];
-      return locations
-        .filter((location) => location.country === country)
-        .map((location) => ({ value: location.name, label: location.name }));
-    },
-    role: () => jobRoles.map((role) => ({ value: role.id, label: role.name })),
-    skill: () => skills.map((skill) => ({ value: skill.id, label: skill.name })),
-  };
+  const options = config.options(context);
+
+  // Wat er bij "Koppel onbekende waarden" staat: wat nu onbekend is, plus wat
+  // je in dit scherm al gekoppeld hebt.
+  const shownUnresolved = Object.fromEntries(
+    Object.keys(config.unresolvedTitles).map((kind) => [
+      kind,
+      new Map([...(pinned[kind] ?? []), ...(review.unresolved[kind] ?? [])]),
+    ])
+  );
 
   // ---------- Stap 4: importeren ----------
   const runImport = async () => {
@@ -187,20 +220,12 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
     // Eén voor één: zo zie je de voortgang en stopt een fout niet de rest.
     const done = [];
     for (const row of toImport) {
+      const label = config.labelOf(row);
       try {
-        await onImportEmployee({
-          firstName: row.firstName,
-          middleName: row.middleName,
-          lastName: row.lastName,
-          email: row.email,
-          country: row.country,
-          location: row.location,
-          roleIds: row.roleIds,
-          skillIds: row.skillIds,
-        });
-        done.push({ line: row.line, email: row.email, ok: true });
+        await onImportRow(config.toSave(row));
+        done.push({ line: row.line, label, ok: true });
       } catch (error) {
-        done.push({ line: row.line, email: row.email, ok: false, error: error.message });
+        done.push({ line: row.line, label, ok: false, error: explainError(error.message) });
       }
       setProgress(done.length);
       setResults([...done]);
@@ -210,8 +235,8 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
 
   const downloadReport = () => {
     downloadCsv("importfouten.csv", [
-      ["Rij", "E-mailadres", "Fout"],
-      ...results.filter((result) => !result.ok).map((result) => [result.line, result.email, result.error]),
+      ["Rij", "Naam", "Fout"],
+      ...results.filter((result) => !result.ok).map((result) => [result.line, result.label, result.error]),
     ]);
   };
 
@@ -219,7 +244,8 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
     setStep("upload");
     setSheets([]);
     setFileName("");
-    setChoices({ country: {}, location: {}, role: {}, skill: {} });
+    setChoices(emptyChoices(config));
+    setPinned({});
     setOverrides(new Map());
     setResults([]);
     setIsDone(false);
@@ -231,10 +257,16 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
     <section className="page import-page" aria-labelledby="import-title">
       <div className="employees-header">
         <div>
-          <h1 id="import-title">Medewerkers importeren</h1>
-          <p>Voeg veel medewerkers tegelijk toe met een Excel- of CSV-bestand, uit elk land.</p>
+          <h1 id="import-title">{config.title}</h1>
+          <p>{config.intro}</p>
         </div>
       </div>
+
+      {notice && (
+        <p className="import-notice">
+          <NoDatabaseBadge /> {notice}
+        </p>
+      )}
 
       <ol className="import-steps">
         {STEPS.map((item, index) => (
@@ -250,6 +282,9 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
 
       {step === "upload" && (
         <ImportUpload
+          fields={config.fields}
+          examples={config.examples}
+          notes={config.notes}
           isReading={isReading}
           error={readError}
           onFile={handleFile}
@@ -259,6 +294,8 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
 
       {step === "map" && (
         <ImportColumnMapping
+          fields={config.fields}
+          usesNameOrder={config.usesNameOrder}
           fileName={fileName}
           sheets={sheets}
           sheetIndex={sheetIndex}
@@ -278,8 +315,12 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
 
       {step === "review" && (
         <ImportReview
+          noun={config.noun}
+          columns={config.columns}
+          unresolvedTitles={config.unresolvedTitles}
+          requiredKinds={config.requiredKinds}
           rows={review.rows}
-          unresolved={review.unresolved}
+          unresolved={shownUnresolved}
           options={options}
           choices={choices}
           remember={remember}
@@ -294,6 +335,8 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
 
       {step === "import" && (
         <ImportResult
+          noun={config.noun}
+          finishLabel={config.finishLabel}
           progress={progress}
           total={importTotal}
           results={results}
@@ -307,7 +350,7 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
       {step === "upload" && (
         <div className="form-actions">
           <button type="button" className="secondary-button" onClick={onCancel}>
-            Terug naar medewerkers
+            Terug
           </button>
         </div>
       )}
@@ -315,4 +358,4 @@ function ImportEmployees({ employees, jobRoles, skills, countries, locations, on
   );
 }
 
-export default ImportEmployees;
+export default ImportData;

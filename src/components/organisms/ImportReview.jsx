@@ -12,18 +12,17 @@ const STATUS = {
   error: { label: "Fout", className: "is-error" },
 };
 
-const UNRESOLVED_TITLES = {
-  country: "Onbekende landen (verplicht om te koppelen)",
-  location: "Onbekende vestigingen",
-  role: "Onbekende rollen",
-  skill: "Onbekende skills",
-};
-
 // Stap 3: alles controleren vóór het opslaan.
 // - Bovenaan: waarden die het portaal niet kent. Eén keer koppelen geldt
 //   voor alle rijen met dezelfde waarde.
 // - Daaronder: elke rij met status en wat er mis is.
+// Welke kolommen en soorten onbekende waarden er zijn, komt uit de soort
+// import (data/importTypes.js).
 export default function ImportReview({
+  noun,
+  columns,
+  unresolvedTitles,
+  requiredKinds,
   rows,
   unresolved,
   options,
@@ -49,7 +48,7 @@ export default function ImportReview({
   const pageRows = visible.slice(startIndex, startIndex + ROWS_PER_PAGE);
   const selectedCount = rows.filter((row) => selected.has(row.line)).length;
 
-  const unresolvedKinds = Object.keys(UNRESOLVED_TITLES).filter((kind) => unresolved[kind].size > 0);
+  const unresolvedKinds = Object.keys(unresolvedTitles).filter((kind) => unresolved[kind]?.size > 0);
 
   return (
     <div className="import-step">
@@ -80,7 +79,7 @@ export default function ImportReview({
 
           {unresolvedKinds.map((kind) => (
             <div key={kind} className="import-unresolved-group">
-              <h3>{UNRESOLVED_TITLES[kind]}</h3>
+              <h3>{unresolvedTitles[kind]}</h3>
               <ul>
                 {[...unresolved[kind].values()].map((entry) => (
                   <li key={entry.key}>
@@ -94,7 +93,7 @@ export default function ImportReview({
                       aria-label={`Koppel ${entry.label}`}
                     >
                       <option value="">Kies...</option>
-                      {kind !== "country" && <option value="ignore">Negeren</option>}
+                      {!requiredKinds.includes(kind) && <option value="ignore">Negeren</option>}
                       {options[kind](entry.key).map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
@@ -119,15 +118,12 @@ export default function ImportReview({
             <tr>
               <th scope="col"><span className="roles-visually-hidden">Importeren</span></th>
               <th scope="col">Rij</th>
-              <th scope="col">Naam</th>
-              <th scope="col">E-mail</th>
-              <th scope="col">Land / vestiging</th>
+              {columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}
               <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>
             {pageRows.map((row) => {
-              const name = [row.firstName, row.middleName, row.lastName].filter(Boolean).join(" ");
               return (
                 <tr key={row.line} className={STATUS[row.status].className}>
                   <td>
@@ -140,12 +136,12 @@ export default function ImportReview({
                     />
                   </td>
                   <td className="roles-muted">{row.line}</td>
-                  <td>{name || <span className="roles-muted">–</span>}</td>
-                  <td>{row.email || <span className="roles-muted">–</span>}</td>
-                  <td>
-                    {row.country || <span className="roles-muted">–</span>}
-                    {row.location && <span className="roles-description">{row.location}</span>}
-                  </td>
+                  {columns.map((column) => (
+                    <td key={column.label}>
+                      {column.value(row) || <span className="roles-muted">–</span>}
+                      {column.sub?.(row) && <span className="roles-description">{column.sub(row)}</span>}
+                    </td>
+                  ))}
                   <td>
                     <span className={`import-status ${STATUS[row.status].className}`}>{STATUS[row.status].label}</span>
                     {row.messages.length > 0 && (
@@ -158,7 +154,7 @@ export default function ImportReview({
               );
             })}
             {pageRows.length === 0 && (
-              <tr><td colSpan="6" className="roles-muted">Geen rijen met deze status.</td></tr>
+              <tr><td colSpan={columns.length + 3} className="roles-muted">Geen rijen met deze status.</td></tr>
             )}
           </tbody>
         </table>
@@ -171,7 +167,7 @@ export default function ImportReview({
       <div className="form-actions">
         <Button variant="secondary" onClick={onBack}>Terug naar kolommen</Button>
         <Button variant="primary" onClick={onImport} disabled={selectedCount === 0}>
-          {selectedCount} {selectedCount === 1 ? "medewerker" : "medewerkers"} importeren
+          {selectedCount} {selectedCount === 1 ? noun.one : noun.many} importeren
         </Button>
       </div>
     </div>

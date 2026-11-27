@@ -16,6 +16,7 @@ function LocationSettings({
   onDeleteCountry,
   onAddLocation,
   onDeleteLocation,
+  onImport,
   onBack,
 }) {
   const [newCountry, setNewCountry] = useState("");
@@ -108,7 +109,12 @@ function LocationSettings({
             Deze lijsten zie je bij het toevoegen van een medewerker.
           </p>
         </div>
-        <NoDatabaseBadge text="Nog geen databaseverbinding: na verversen weg" />
+        <div className="employees-header-actions">
+          <NoDatabaseBadge text="Nog geen databaseverbinding: na verversen weg" />
+          <button type="button" className="secondary-button" onClick={onImport}>
+            Importeren
+          </button>
+        </div>
       </div>
 
       <div className="locations-grid">

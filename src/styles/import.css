@@ -317,3 +317,14 @@
 .import-page select {
   max-width: 100%;
 }
+
+/* Melding bovenaan, bijv. "nog geen database" bij landen en certificaten. */
+.import-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: #5b6b63;
+  font-size: 14px;
+}

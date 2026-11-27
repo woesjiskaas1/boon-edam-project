@@ -6,7 +6,7 @@ import ConfirmDeleteDialog from "../components/molecules/ConfirmDeleteDialog";
 import suggestedCategories from "../data/skillCategories";
 import "../styles/skills.css";
 
-function Skills({ skills, employees, onSaveSkill, onDeleteSkill }) {
+function Skills({ skills, employees, onSaveSkill, onDeleteSkill, onImport }) {
   const [editor, setEditor] = useState(null);
   const [skillToDelete, setSkillToDelete] = useState(null);
   const [status, setStatus] = useState("");
@@ -51,9 +51,14 @@ function Skills({ skills, employees, onSaveSkill, onDeleteSkill }) {
           <h1 id="skills-page-title">Skills</h1>
           <p>Beheer de vaardigheden binnen je organisatie.</p>
         </div>
-        <Button variant="primary" onClick={() => openEditor()}>
-          <span aria-hidden="true">+</span> Skill toevoegen
-        </Button>
+        <div className="employees-header-actions">
+          <Button variant="secondary" onClick={onImport}>
+            Importeren
+          </Button>
+          <Button variant="primary" onClick={() => openEditor()}>
+            <span aria-hidden="true">+</span> Skill toevoegen
+          </Button>
+        </div>
       </header>
 
       <SkillsTable
