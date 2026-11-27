@@ -107,6 +107,19 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
     setNameOrder(sample.length > 0 && chineseRows / sample.length > 0.5 ? "last-first" : "first-last");
   };
 
+  // Welk tabblad past het best bij deze soort import? Het tabblad waarvan de
+  // kolomnamen de meeste velden herkennen, en een tabblad met de naam van de
+  // soort (bijv. "Rollen") krijgt voorrang. Gelijk? Dan het eerste tabblad.
+  const bestSheet = (allSheets) => {
+    const scores = allSheets.map((sheet) => {
+      const header = sheet.rows[findHeaderRow(sheet.rows, aliases)] ?? [];
+      const recognized = guessMapping(header, aliases, config.multiFields).filter((column) => column.field).length;
+      const namedLikeType = sheet.name.toLowerCase().includes(config.noun.many) ? 3 : 0;
+      return recognized + namedLikeType;
+    });
+    return scores.indexOf(Math.max(...scores));
+  };
+
   const handleFile = async (file) => {
     setIsReading(true);
     setReadError("");
@@ -120,7 +133,7 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
       }
       setFileName(file.name);
       setSheets(allSheets);
-      startMapping(allSheets, 0);
+      startMapping(allSheets, bestSheet(allSheets));
       setStep("map");
     } catch (error) {
       setReadError(error.message);
@@ -155,6 +168,9 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
 
   const mapped = (field) => mapping.some((column) => column.field === field);
   const mappingProblems = config.checkMapping(mapped);
+  if (mappingProblems.length > 0 && sheets.length > 1) {
+    mappingProblems.push(`Dit bestand heeft ${sheets.length} tabbladen. Staat het op een ander tabblad? Kies het hierboven.`);
+  }
 
   // ---------- Stap 3: controleren ----------
   // useMemo: alles opnieuw controleren kost tijd bij grote bestanden, dus
