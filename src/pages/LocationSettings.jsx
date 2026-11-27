@@ -6,8 +6,9 @@ import "../styles/location-settings.css";
 
 // Instellingen > Landen en vestigingen.
 // Hier beheer je de keuzelijsten die je ziet bij "Medewerker toevoegen".
-// Let op: dit staat nog niet in de database. Na verversen is alles weer
-// zoals in src/data/countries.js en src/data/locations.js.
+// Kent de backend landen en vestigingen (GET /countries), dan staat alles in
+// de database ("inDatabase"). Anders werkt het alleen tot verversen, met de
+// lijsten uit src/data/countries.js en src/data/locations.js.
 function LocationSettings({
   countries,
   locations,
@@ -16,6 +17,7 @@ function LocationSettings({
   onDeleteCountry,
   onAddLocation,
   onDeleteLocation,
+  inDatabase = false,
   onImport,
   onBack,
 }) {
@@ -110,7 +112,7 @@ function LocationSettings({
           </p>
         </div>
         <div className="employees-header-actions">
-          <NoDatabaseBadge text="Nog geen databaseverbinding: na verversen weg" />
+          {!inDatabase && <NoDatabaseBadge text="Nog geen databaseverbinding: na verversen weg" />}
           <button type="button" className="secondary-button" onClick={onImport}>
             Importeren
           </button>

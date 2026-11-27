@@ -27,7 +27,19 @@ import Register from "./pages/Register";
 import AddEmployee from "./pages/AddEmployee";
 import exampleCertificates, { certificateCategories } from "./data/certificates";
 import exampleEmployees from "./data/employees";
-import { getCertificates } from "./services/certificateService";
+import {
+  getCertificates,
+  createCertificate,
+  updateCertificate,
+  deleteCertificate,
+} from "./services/certificateService";
+import {
+  getCountriesAndLocations,
+  createCountry,
+  deleteCountry,
+  createLocation,
+  deleteLocation,
+} from "./services/locationService";
 
 import {
   getEmployees,
@@ -43,6 +55,7 @@ import {
   updateJobRoleName,
   updateJobRoleSkills,
   removeEmployeeFromRole,
+  isMissingRoute,
 } from "./services/employeeService";
 
 import initialPortalUsers, { invitations as initialInvitations } from "./data/portalUsers";
@@ -62,9 +75,13 @@ function App() {
   const [jobRoles, setJobRoles] = useState([]);
   const [skills, setSkills] = useState([]);
   const [certificates, setCertificates] = useState([]);
-  // Landen en vestigingen: nog geen database, dus we beginnen met de vaste lijsten.
+  // Landen en vestigingen: eerst de vaste lijsten, daarna (als het lukt) uit de database.
   const [countries, setCountries] = useState(initialCountries);
   const [locations, setLocations] = useState(initialLocations);
+  // Staan landen/vestigingen en certificaten in de database? Zo niet (de route
+  // bestaat nog niet), dan werkt dat onderdeel alleen in de state, zoals eerst.
+  const [locationsInDatabase, setLocationsInDatabase] = useState(false);
+  const [certificatesInDatabase, setCertificatesInDatabase] = useState(false);
   const [certificatesNotice, setCertificatesNotice] = useState("");
   const [usesExampleCertificates, setUsesExampleCertificates] = useState(false);
   // Met navigate ga je in de code naar een andere URL.
@@ -88,10 +105,22 @@ function App() {
       .catch((error) => setEmployeesError(error.message));
 
     const exampleNotice = "Je ziet voorbeeldcertificaten met fictieve medewerkeraantallen.";
+    getCountriesAndLocations()
+      .then((loaded) => {
+        setCountries(loaded.countries);
+        setLocations(loaded.locations);
+        setLocationsInDatabase(true);
+      })
+      .catch(() => {
+        // De backend heeft (nog) geen /countries: dan de vaste lijsten.
+        setLocationsInDatabase(false);
+      });
+
     getCertificates()
       .then((loadedCertificates) => {
         if (loadedCertificates.length > 0) {
           setCertificates(loadedCertificates);
+          setCertificatesInDatabase(true);
         } else {
           setCertificates(exampleCertificates);
           setUsesExampleCertificates(true);
@@ -109,12 +138,14 @@ function App() {
   // Skill toevoegen of bewerken (Skills-pagina van Senn), opgeslagen in de database.
   const handleSaveSkill = async (skill) => {
     try {
+      // Geeft de backend (nog) geen categorie terug, dan houden we die uit het formulier.
       if (skill.id) {
-        // De categorie staat (nog) niet in de database; we houden hem in de state.
-        const updated = { ...(await updateSkill(skill.id, skill.name)), category: skill.category ?? "" };
+        const saved = await updateSkill(skill.id, skill.name, skill.category);
+        const updated = { ...saved, category: saved.category || skill.category || "" };
         setSkills((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       } else {
-        const created = { ...(await createSkill(skill.name)), category: skill.category ?? "" };
+        const saved = await createSkill(skill.name, skill.category);
+        const created = { ...saved, category: saved.category || skill.category || "" };
         setSkills((current) => [...current, created]);
       }
     } catch (error) {
@@ -212,8 +243,10 @@ function App() {
     );
   };
 
-  // Certificaten (Senn): nog voorbeelddata, niet in de database.
-  const handleSaveCertificate = (certificate) => {
+  // Certificaten (pagina van Senn). Komen ze uit de database, dan slaan we
+  // wijzigingen daar ook op. Zijn het voorbeeldcertificaten, of bestaat de
+  // route nog niet, dan alleen in de state (na verversen weg).
+  const saveCertificateInState = (certificate) => {
     setCertificates((current) =>
       certificate.id
         ? current.map((item) => item.id === certificate.id ? certificate : item)
@@ -221,7 +254,36 @@ function App() {
     );
   };
 
-  const handleDeleteCertificate = (certificateId) => {
+  const handleSaveCertificate = async (certificate) => {
+    if (!certificatesInDatabase) {
+      saveCertificateInState(certificate);
+      return;
+    }
+    try {
+      const saved = certificate.id ? await updateCertificate(certificate) : await createCertificate(certificate);
+      saveCertificateInState(saved);
+    } catch (error) {
+      if (isMissingRoute(error)) {
+        setCertificatesInDatabase(false);
+        saveCertificateInState(certificate);
+      } else {
+        setEmployeesError(error.message);
+      }
+    }
+  };
+
+  const handleDeleteCertificate = async (certificateId) => {
+    if (certificatesInDatabase) {
+      try {
+        await deleteCertificate(certificateId);
+      } catch (error) {
+        if (!isMissingRoute(error)) {
+          setEmployeesError(error.message);
+          return;
+        }
+        setCertificatesInDatabase(false);
+      }
+    }
     setCertificates((current) => current.filter((certificate) => certificate.id !== certificateId));
   };
 
@@ -230,24 +292,66 @@ function App() {
   // en zet hem daarna achteraan in de lijst.
   // "async": we wachten op de backend. Gaat er iets mis, dan gooit
   // createEmployee een fout; die vangt de pagina AddEmployee op.
-  // ---------- Landen en vestigingen (alleen in de state, nog geen database) ----------
-  const handleAddCountry = (name) => {
-    // Nieuwe landen hebben (nog) geen vlag; die staan alleen in assets/flags.svg.
-    setCountries((current) => [...current, { code: "", name }]);
+  // ---------- Landen en vestigingen ----------
+  // Eerst naar de database (als die landen kent), daarna in de state.
+  // Bestaat de route niet, dan schakelen we over op alleen de state.
+  // "alreadyThere" = de database zegt 409: het bestaat al, dat is goed.
+  const saveLocationChange = async (databaseCall) => {
+    if (!locationsInDatabase) return;
+    try {
+      await databaseCall();
+    } catch (error) {
+      if (isMissingRoute(error)) {
+        setLocationsInDatabase(false);
+      } else if (error.status !== 409) {
+        throw error;
+      }
+    }
   };
 
-  const handleDeleteCountry = (name) => {
-    setCountries((current) => current.filter((country) => country.name !== name));
+  const handleAddCountry = async (name, code = "") => {
+    try {
+      // Nieuwe landen hebben (nog) geen vlag; die staan alleen in assets/flags.svg.
+      await saveLocationChange(() => createCountry({ code, name }));
+      setCountries((current) =>
+        current.some((country) => country.name === name) ? current : [...current, { code, name }]
+      );
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
   };
 
-  const handleAddLocation = (country, name) => {
+  const handleDeleteCountry = async (name) => {
+    try {
+      await saveLocationChange(() => deleteCountry(name));
+      setCountries((current) => current.filter((country) => country.name !== name));
+      // De database haalt de vestigingen in dat land ook weg; de state dus ook.
+      setLocations((current) => current.filter((location) => location.country !== name));
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
+  };
+
+  const handleAddLocation = async (country, name) => {
     // Een uniek id maken uit land + naam, bijv. "spanje-madrid".
     const id = `${country}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    setLocations((current) => [...current, { id, name, country }]);
+    try {
+      await saveLocationChange(() => createLocation({ id, name, country }));
+      setLocations((current) =>
+        current.some((location) => location.id === id) ? current : [...current, { id, name, country }]
+      );
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
   };
 
-  const handleDeleteLocation = (id) => {
-    setLocations((current) => current.filter((location) => location.id !== id));
+  const handleDeleteLocation = async (id) => {
+    try {
+      await saveLocationChange(() => deleteLocation(id));
+      setLocations((current) => current.filter((location) => location.id !== id));
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
   };
 
   // Eén medewerker uit een importbestand opslaan, zonder van pagina te wisselen.
@@ -276,30 +380,41 @@ function App() {
     setJobRoles((current) => [...current, newRole]);
   };
 
-  // Eén skill opslaan. De categorie staat (nog) niet in de database: die
-  // bewaren we in de state, net als bij handleSaveSkill.
+  // Eén skill opslaan, met categorie. Geeft de backend (nog) geen categorie
+  // terug, dan houden we die uit het bestand in de state.
   const handleImportSkill = async ({ name, category }) => {
-    const created = await createSkill(name);
-    setSkills((current) => [...current, { ...created, category }]);
+    const created = await createSkill(name, category);
+    setSkills((current) => [...current, { ...created, category: created.category || category }]);
   };
 
-  // Eén certificaat toevoegen. Certificaten gaan nog niet naar de database.
+  // Eén certificaat toevoegen: in de database als dat kan, anders in de state.
+  // Hier gooien we de fout door, zodat de importpagina hem per rij toont.
   const handleImportCertificate = async ({ name, category, description }) => {
-    setCertificates((current) => [
-      ...current,
-      { id: `certificate-${crypto.randomUUID()}`, name, category, description, employeeIds: [] },
-    ]);
+    const certificate = { name, category, description, employeeIds: [] };
+    if (certificatesInDatabase) {
+      try {
+        saveCertificateInState(await createCertificate(certificate));
+        return;
+      } catch (error) {
+        if (!isMissingRoute(error)) throw error;
+        setCertificatesInDatabase(false);
+      }
+    }
+    saveCertificateInState(certificate);
   };
 
   // Eén land (en eventueel een vestiging) toevoegen. Staat het land er al,
   // dan voegen we het niet nog eens toe. We gebruiken "current" (de nieuwste
   // state), omdat er tijdens het importeren al rijen bij gekomen kunnen zijn.
+  // In de database geeft "bestaat al" een 409; dat vangt saveLocationChange op.
   const handleImportLocation = async ({ country, location }) => {
+    await saveLocationChange(() => createCountry(country));
     setCountries((current) =>
       current.some((item) => item.name === country.name) ? current : [...current, { code: country.code, name: country.name }]
     );
     if (location) {
       const id = `${country.name}-${location}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      await saveLocationChange(() => createLocation({ id, name: location, country: country.name }));
       setLocations((current) =>
         current.some((item) => item.id === id) ? current : [...current, { id, name: location, country: country.name }]
       );
@@ -478,7 +593,6 @@ function App() {
                   type="roles"
                   context={{ jobRoles, skills }}
                   onImportRow={handleImportRole}
-                  notice="Rollen opslaan werkt pas als de backend POST /job-roles heeft (Alex)."
                   onCancel={() => navigate("/rollen")}
                 />
               }
@@ -527,7 +641,6 @@ function App() {
                   type="skills"
                   context={{ skills, categories: skillCategories }}
                   onImportRow={handleImportSkill}
-                  notice="Skills opslaan werkt pas als de backend POST /skills heeft (Alex). De categorie bewaart de database nog niet."
                   onCancel={() => navigate("/skills")}
                 />
               }
@@ -553,7 +666,7 @@ function App() {
                   type="certificates"
                   context={{ certificates, categories: certificateCategories }}
                   onImportRow={handleImportCertificate}
-                  notice="Certificaten worden nog niet in de database opgeslagen: na verversen zijn ze weg."
+                  notice={certificatesInDatabase ? "" : "Certificaten worden nog niet in de database opgeslagen: na verversen zijn ze weg."}
                   onCancel={() => navigate("/certificaten")}
                 />
               }
@@ -579,6 +692,7 @@ function App() {
                   onDeleteCountry={handleDeleteCountry}
                   onAddLocation={handleAddLocation}
                   onDeleteLocation={handleDeleteLocation}
+                  inDatabase={locationsInDatabase}
                   onImport={() => navigate("/instellingen/landen-en-vestigingen/importeren")}
                   onBack={() => navigate("/instellingen")}
                 />
@@ -591,7 +705,7 @@ function App() {
                   type="locations"
                   context={{ countries, locations }}
                   onImportRow={handleImportLocation}
-                  notice="Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg."
+                  notice={locationsInDatabase ? "" : "Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg."}
                   onCancel={() => navigate("/instellingen/landen-en-vestigingen")}
                 />
               }

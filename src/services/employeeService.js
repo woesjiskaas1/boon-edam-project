@@ -99,20 +99,31 @@ export async function getSkills() {
 
 // Stuurt een verzoek met JSON naar de backend en geeft het antwoord terug.
 // Gaat het mis, dan gooien we een fout met de melding van de backend.
-async function sendJson(method, url, body) {
+// De fout krijgt ook de HTTP-status mee (error.status), zodat je kunt zien
+// of de route nog niet bestaat (zie isMissingRoute).
+export async function sendJson(method, url, body) {
   const response = await fetch(url, {
     method: method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || "Er ging iets mis.");
+    const error = new Error(data.error || "Er ging iets mis.");
+    error.status = response.status;
+    throw error;
   }
 
   return data;
+}
+
+// Bestaat deze route (nog) niet in de backend? 404 = niet gevonden,
+// 405 = "Method not allowed" (de route bestaat wel, maar niet voor POST/PATCH).
+// Dan werkt de front-end tijdelijk zonder database voor dat onderdeel.
+export function isMissingRoute(error) {
+  return error?.status === 404 || error?.status === 405;
 }
 
 // POST: maakt een nieuwe medewerker, met zijn rollen en skills.
@@ -179,15 +190,18 @@ function skillFromDatabase(row) {
   };
 }
 
-// POST: maakt een nieuwe skill aan (Skills-pagina).
-export async function createSkill(name) {
-  const row = await sendJson("POST", `${API_URL}/skills`, { name: name });
+// POST: maakt een nieuwe skill aan (Skills-pagina en importeren).
+export async function createSkill(name, category = "") {
+  const row = await sendJson("POST", `${API_URL}/skills`, { name: name, category: category || null });
   return skillFromDatabase(row);
 }
 
-// PATCH: wijzigt de naam van een skill.
-export async function updateSkill(skillId, name) {
-  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, { name: name });
+// PATCH: wijzigt de naam en categorie van een skill.
+export async function updateSkill(skillId, name, category = "") {
+  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, {
+    name: name,
+    category: category || null,
+  });
   return skillFromDatabase(row);
 }
 
