@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Button from "../atoms/Button";
 import Input from "../atoms/Input";
 
@@ -13,7 +14,31 @@ function TagPicker({
   onRemove,
   error,
 }) {
+  const [query, setQuery] = useState("");
   const selectedIds = new Set(selectedItems.map((item) => item.id));
+
+  // Alleen wat nog niet gekozen is en past bij wat je typt.
+  // Hoofdletters maken niet uit: "hr" vindt ook "HR Manager".
+  const search = query.trim().toLowerCase();
+  const available = options.filter(
+    (item) => !selectedIds.has(item.id) && item.name.toLowerCase().includes(search)
+  );
+
+  const choose = (id) => {
+    onSelect?.(id);
+    setQuery("");
+  };
+
+  // Enter = de eerste keuze uit de lijst nemen.
+  // Backspace in een leeg veld = de laatste chip weghalen.
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault(); // anders wordt het formulier verstuurd
+      if (available.length > 0) choose(available[0].id);
+    } else if (event.key === "Backspace" && query === "" && selectedItems.length > 0) {
+      onRemove?.(selectedItems[selectedItems.length - 1].id);
+    }
+  };
 
   return (
     <div className="tag-picker-field">
@@ -41,19 +66,23 @@ function TagPicker({
           className="tag-picker-input"
           placeholder={placeholder}
           aria-label={label}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleKeyDown}
         />
 
-        {options.length > 0 && (
+        {(available.length > 0 || search !== "") && (
           <ul className="tag-picker-menu">
-            {options.map((item) => (
-              !selectedIds.has(item.id) && (
-                <li key={item.id} className="tag-picker-option">
-                  <Button onClick={() => onSelect?.(item.id)}>
-                    {item.name}
-                  </Button>
-                </li>
-              )
+            {available.map((item) => (
+              <li key={item.id}>
+                <Button className="tag-picker-option" onClick={() => choose(item.id)}>
+                  {item.name}
+                </Button>
+              </li>
             ))}
+            {available.length === 0 && (
+              <li className="tag-picker-empty">Niets gevonden voor "{query.trim()}"</li>
+            )}
           </ul>
         )}
       </div>
