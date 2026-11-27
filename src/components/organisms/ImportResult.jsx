@@ -38,7 +38,7 @@ export default function ImportResult({ noun, finishLabel, progress, total, resul
           {failed.length > 0 && (
             <Button variant="secondary" onClick={onDownloadReport}>Foutrapport downloaden</Button>
           )}
-          <Button variant="secondary" onClick={onAgain}>Nog een bestand</Button>
+          {onAgain && <Button variant="secondary" onClick={onAgain}>Nog een bestand</Button>}
           <Button variant="primary" onClick={onFinish}>{finishLabel}</Button>
         </div>
       )}

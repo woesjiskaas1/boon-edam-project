@@ -19,6 +19,7 @@ import Skills from "./pages/Skills";
 import Certificates from "./pages/Certificates";
 
 import ImportData from "./pages/ImportData";
+import ImportAll from "./pages/ImportAll";
 import skillCategories from "./data/skillCategories";
 
 import Login from "./pages/Login";
@@ -118,9 +119,11 @@ function App() {
 
     getCertificates()
       .then((loadedCertificates) => {
+        // De backend werkt, dus nieuwe certificaten kunnen naar de database,
+        // ook als die nog leeg is (dan tonen we eerst de voorbeelden).
+        setCertificatesInDatabase(true);
         if (loadedCertificates.length > 0) {
           setCertificates(loadedCertificates);
-          setCertificatesInDatabase(true);
         } else {
           setCertificates(exampleCertificates);
           setUsesExampleCertificates(true);
@@ -246,12 +249,25 @@ function App() {
   // Certificaten (pagina van Senn). Komen ze uit de database, dan slaan we
   // wijzigingen daar ook op. Zijn het voorbeeldcertificaten, of bestaat de
   // route nog niet, dan alleen in de state (na verversen weg).
-  const saveCertificateInState = (certificate) => {
-    setCertificates((current) =>
-      certificate.id
-        ? current.map((item) => item.id === certificate.id ? certificate : item)
-        : [...current, { ...certificate, id: `certificate-${crypto.randomUUID()}` }]
-    );
+  // Certificaten uit de database hebben een getal als id ("12"); de
+  // voorbeeldcertificaten een tekst ("vca-basis").
+  const isDatabaseId = (id) => /^\d+$/.test(String(id));
+
+  // Zet een certificaat in de state: vervangen als het er al is, anders erbij.
+  // fromDatabase = het staat nu in de database. Dan halen we de voorbeelden
+  // weg: vanaf nu zie je alleen echte certificaten.
+  const saveCertificateInState = (certificate, fromDatabase = false) => {
+    if (fromDatabase) {
+      setUsesExampleCertificates(false);
+      setCertificatesNotice("");
+    }
+    setCertificates((current) => {
+      const list = fromDatabase ? current.filter((item) => isDatabaseId(item.id)) : current;
+      if (!certificate.id) return [...list, { ...certificate, id: `certificate-${crypto.randomUUID()}` }];
+      return list.some((item) => item.id === certificate.id)
+        ? list.map((item) => (item.id === certificate.id ? certificate : item))
+        : [...list, certificate];
+    });
   };
 
   const handleSaveCertificate = async (certificate) => {
@@ -260,8 +276,11 @@ function App() {
       return;
     }
     try {
-      const saved = certificate.id ? await updateCertificate(certificate) : await createCertificate(certificate);
-      saveCertificateInState(saved);
+      // Een voorbeeldcertificaat bewerken = een nieuw, echt certificaat maken.
+      const saved = isDatabaseId(certificate.id)
+        ? await updateCertificate(certificate)
+        : await createCertificate({ ...certificate, id: undefined });
+      saveCertificateInState(saved, true);
     } catch (error) {
       if (isMissingRoute(error)) {
         setCertificatesInDatabase(false);
@@ -273,7 +292,8 @@ function App() {
   };
 
   const handleDeleteCertificate = async (certificateId) => {
-    if (certificatesInDatabase) {
+    // Voorbeeldcertificaten staan niet in de database: alleen uit de state halen.
+    if (certificatesInDatabase && isDatabaseId(certificateId)) {
       try {
         await deleteCertificate(certificateId);
       } catch (error) {
@@ -393,7 +413,7 @@ function App() {
     const certificate = { name, category, description, employeeIds: [] };
     if (certificatesInDatabase) {
       try {
-        saveCertificateInState(await createCertificate(certificate));
+        saveCertificateInState(await createCertificate(certificate), true);
         return;
       } catch (error) {
         if (!isMissingRoute(error)) throw error;
@@ -436,6 +456,36 @@ function App() {
 
     setEmployees((current) => [...current, newEmployee]);
     navigate("/medewerkers");
+  };
+
+  // ---------- Importeren: per soort wat de importpagina nodig heeft ----------
+  // context = wat het portaal al kent (om te controleren en dubbelen te vinden),
+  // onImportRow = de functie die één rij opslaat. Gebruikt door de losse
+  // importpagina's én door Algemeen importeren (/importeren).
+  const importSetups = {
+    employees: {
+      context: { employees, jobRoles, skills, countries, locations },
+      onImportRow: handleImportEmployee,
+    },
+    roles: {
+      context: { jobRoles, skills },
+      onImportRow: handleImportRole,
+    },
+    skills: {
+      context: { skills, categories: skillCategories },
+      onImportRow: handleImportSkill,
+    },
+    certificates: {
+      // Voorbeeldcertificaten tellen niet mee bij "Bestaat al".
+      context: { certificates: usesExampleCertificates ? [] : certificates, categories: certificateCategories },
+      onImportRow: handleImportCertificate,
+      notice: certificatesInDatabase ? "" : "Certificaten worden nog niet in de database opgeslagen: na verversen zijn ze weg.",
+    },
+    locations: {
+      context: { countries, locations },
+      onImportRow: handleImportLocation,
+      notice: locationsInDatabase ? "" : "Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg.",
+    },
   };
 
   // Inloggen: de gebruiker wordt de ingelogde gebruiker.
@@ -547,6 +597,10 @@ function App() {
               }
             />
             <Route
+              path="/importeren"
+              element={<ImportAll setups={importSetups} onFinish={() => navigate("/medewerkers")} />}
+            />
+            <Route
               path="/medewerkers/importeren"
               element={
                 <ImportData
@@ -554,8 +608,7 @@ function App() {
                   // hetzelfde component opnieuw en blijft de vorige import staan.
                   key="employees"
                   type="employees"
-                  context={{ employees, jobRoles, skills, countries, locations }}
-                  onImportRow={handleImportEmployee}
+                  {...importSetups.employees}
                   onCancel={() => navigate("/medewerkers")}
                 />
               }
@@ -597,8 +650,7 @@ function App() {
                   // hetzelfde component opnieuw en blijft de vorige import staan.
                   key="roles"
                   type="roles"
-                  context={{ jobRoles, skills }}
-                  onImportRow={handleImportRole}
+                  {...importSetups.roles}
                   onCancel={() => navigate("/rollen")}
                 />
               }
@@ -648,8 +700,7 @@ function App() {
                   // hetzelfde component opnieuw en blijft de vorige import staan.
                   key="skills"
                   type="skills"
-                  context={{ skills, categories: skillCategories }}
-                  onImportRow={handleImportSkill}
+                  {...importSetups.skills}
                   onCancel={() => navigate("/skills")}
                 />
               }
@@ -676,9 +727,7 @@ function App() {
                   // hetzelfde component opnieuw en blijft de vorige import staan.
                   key="certificates"
                   type="certificates"
-                  context={{ certificates, categories: certificateCategories }}
-                  onImportRow={handleImportCertificate}
-                  notice={certificatesInDatabase ? "" : "Certificaten worden nog niet in de database opgeslagen: na verversen zijn ze weg."}
+                  {...importSetups.certificates}
                   onCancel={() => navigate("/certificaten")}
                 />
               }
@@ -718,9 +767,7 @@ function App() {
                   // hetzelfde component opnieuw en blijft de vorige import staan.
                   key="locations"
                   type="locations"
-                  context={{ countries, locations }}
-                  onImportRow={handleImportLocation}
-                  notice={locationsInDatabase ? "" : "Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg."}
+                  {...importSetups.locations}
                   onCancel={() => navigate("/instellingen/landen-en-vestigingen")}
                 />
               }

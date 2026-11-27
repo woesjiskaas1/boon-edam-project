@@ -328,3 +328,72 @@
   color: #5b6b63;
   font-size: 14px;
 }
+
+/* ---------- Algemeen importeren ---------- */
+/* De rij tabbladen bovenaan (welk tabblad je nu importeert). */
+.import-queue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  list-style: none;
+  background: #f6f8f7;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.import-queue li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  color: #718079;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.import-queue li small {
+  color: #94a39c;
+  font-size: 12px;
+}
+
+.import-queue li span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: #52645b;
+  background: #eef2f0;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.import-queue li.is-current {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.import-queue li.is-current span {
+  color: #ffffff;
+  background: var(--color-primary);
+}
+
+.import-queue li.is-done span {
+  color: #ffffff;
+  background: #6fb08f;
+}
+
+.import-order h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.import-order ol {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}

@@ -34,6 +34,7 @@ export default function ImportReview({
   onToggleRow,
   onBack,
   onImport,
+  onNothingNew,
 }) {
   const [filter, setFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -166,9 +167,14 @@ export default function ImportReview({
 
       <div className="form-actions">
         <Button variant="secondary" onClick={onBack}>Terug naar kolommen</Button>
-        <Button variant="primary" onClick={onImport} disabled={selectedCount === 0}>
-          {selectedCount} {selectedCount === 1 ? noun.one : noun.many} importeren
-        </Button>
+        {/* Algemeen importeren: staat alles er al, dan gewoon door naar het volgende tabblad. */}
+        {selectedCount === 0 && onNothingNew ? (
+          <Button variant="primary" onClick={onNothingNew}>Niets nieuw, ga door</Button>
+        ) : (
+          <Button variant="primary" onClick={onImport} disabled={selectedCount === 0}>
+            {selectedCount} {selectedCount === 1 ? noun.one : noun.many} importeren
+          </Button>
+        )}
       </div>
     </div>
   );

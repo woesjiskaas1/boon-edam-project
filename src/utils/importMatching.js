@@ -33,7 +33,9 @@ export function normalizeText(value) {
 // "aliases" is de woordenlijst van het soort import (standaard: medewerkers).
 export function guessFieldForHeader(header, aliases = FIELD_ALIASES) {
   const text = normalizeText(header).replace(/[*:()]/g, "").trim();
-  if (text === "") return "";
+  // Een kolomnaam is kort. Een lange tekst (een titel of een zin met
+  // toevallig het woord "skills" erin) is geen kolomnaam.
+  if (text === "" || text.length > 40) return "";
 
   // 1. Precies gelijk aan een bekende naam.
   for (const [field, words] of Object.entries(aliases)) {

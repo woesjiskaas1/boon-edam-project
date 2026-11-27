@@ -55,24 +55,49 @@ function emptyChoices(config) {
 // - notice:      optioneel, bijv. "nog geen database" bij landen en certificaten
 // - onCancel:    terug naar de pagina waar je vandaan kwam
 //
+// Gebruikt door Algemeen importeren (pages/ImportAll.jsx):
+// - preset:      { fileName, sheet } = het tabblad is al gekozen, we beginnen bij stap 2
+// - embedded:    geen eigen titel (de algemene pagina heeft er al een)
+// - finishLabel: tekst van de laatste knop, bijv. "Volgende: Rollen"
+// - onFinish:    aan het eind; krijgt { imported, failed } mee
+// - onSkip:      dit tabblad overslaan
+//
 // De pagina bewaart alle state; de stappen zelf zijn organisms.
 // Er wordt pas iets opgeslagen in stap 4, na het controleren.
-function ImportData({ type, context, onImportRow, notice, onCancel }) {
+function ImportData({ type, context, onImportRow, notice, onCancel, preset, embedded = false, finishLabel, onFinish, onSkip }) {
   const config = importTypes[type];
   // De woordenlijst voor kolomkoppen van deze soort: { veld: [woorden] }.
   const aliases = Object.fromEntries(config.fields.map((field) => [field.key, field.aliases]));
 
-  const [step, setStep] = useState("upload");
+  // Kopregel, kolommen en naamvolgorde raden voor de rijen van één tabblad.
+  const computeStart = (sheetRows) => {
+    const header = findHeaderRow(sheetRows, aliases);
+    // Is het grootste deel van de rijen Chinees? Dan staan namen in Latijnse
+    // letters ("Wang Fang") waarschijnlijk ook met de achternaam eerst.
+    // Eén Chinese naam tussen Europese namen verandert niets: Chinese tekens
+    // zonder spatie ("张伟") splitst splitFullName altijd goed.
+    const sample = sheetRows.slice(header + 1, header + 51);
+    const chineseRows = sample.filter((row) => row.some((cell) => /[\u3400-\u9fff]/.test(cell))).length;
+    return {
+      header,
+      mapping: guessMapping(sheetRows[header] ?? [], aliases, config.multiFields),
+      nameOrder: sample.length > 0 && chineseRows / sample.length > 0.5 ? "last-first" : "first-last",
+    };
+  };
+  // Met een preset weten we het tabblad al: meteen beginnen bij stap 2.
+  const [initial] = useState(() => (preset ? computeStart(preset.sheet.rows) : null));
+
+  const [step, setStep] = useState(preset ? "map" : "upload");
   // Stap 1
   const [isReading, setIsReading] = useState(false);
   const [readError, setReadError] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [sheets, setSheets] = useState([]);
+  const [fileName, setFileName] = useState(preset?.fileName ?? "");
+  const [sheets, setSheets] = useState(preset ? [preset.sheet] : []);
   // Stap 2
   const [sheetIndex, setSheetIndex] = useState(0);
-  const [headerIndex, setHeaderIndex] = useState(0);
-  const [mapping, setMapping] = useState([]);
-  const [nameOrder, setNameOrder] = useState("first-last");
+  const [headerIndex, setHeaderIndex] = useState(initial?.header ?? 0);
+  const [mapping, setMapping] = useState(initial?.mapping ?? []);
+  const [nameOrder, setNameOrder] = useState(initial?.nameOrder ?? "first-last");
   // Stap 3
   const [learned] = useState(() => loadLearned());
   const [choices, setChoices] = useState(() => emptyChoices(config));
@@ -93,18 +118,11 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
 
   // ---------- Stap 1: bestand lezen ----------
   const startMapping = (allSheets, index) => {
-    const sheetRows = allSheets[index]?.rows ?? [];
-    const header = findHeaderRow(sheetRows, aliases);
+    const result = computeStart(allSheets[index]?.rows ?? []);
     setSheetIndex(index);
-    setHeaderIndex(header);
-    setMapping(guessMapping(sheetRows[header] ?? [], aliases, config.multiFields));
-    // Is het grootste deel van de rijen Chinees? Dan staan namen in Latijnse
-    // letters ("Wang Fang") waarschijnlijk ook met de achternaam eerst.
-    // Eén Chinese naam tussen Europese namen verandert niets: Chinese tekens
-    // zonder spatie ("张伟") splitst splitFullName altijd goed.
-    const sample = sheetRows.slice(header + 1, header + 51);
-    const chineseRows = sample.filter((row) => row.some((cell) => /[㐀-鿿]/.test(cell))).length;
-    setNameOrder(sample.length > 0 && chineseRows / sample.length > 0.5 ? "last-first" : "first-last");
+    setHeaderIndex(result.header);
+    setMapping(result.mapping);
+    setNameOrder(result.nameOrder);
   };
 
   // Welk tabblad past het best bij deze soort import? Het tabblad waarvan de
@@ -274,13 +292,15 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
   const stepIndex = STEPS.findIndex((item) => item.key === step);
 
   return (
-    <section className="page import-page" aria-labelledby="import-title">
-      <div className="employees-header">
-        <div>
-          <h1 id="import-title">{config.title}</h1>
-          <p>{config.intro}</p>
+    <section className={embedded ? "import-page" : "page import-page"} aria-labelledby={embedded ? undefined : "import-title"}>
+      {!embedded && (
+        <div className="employees-header">
+          <div>
+            <h1 id="import-title">{config.title}</h1>
+            <p>{config.intro}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {notice && (
         <p className="import-notice">
@@ -328,7 +348,8 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
           onHeaderChange={changeHeader}
           onFieldChange={changeField}
           onNameOrderChange={setNameOrder}
-          onBack={startOver}
+          backLabel={preset ? "Dit tabblad overslaan" : "Ander bestand"}
+          onBack={preset ? onSkip : startOver}
           onNext={() => setStep("review")}
         />
       )}
@@ -350,20 +371,26 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
           onToggleRow={toggleRow}
           onBack={() => setStep("map")}
           onImport={runImport}
+          onNothingNew={onFinish ? () => onFinish({ imported: 0, failed: 0, nothingNew: true }) : undefined}
         />
       )}
 
       {step === "import" && (
         <ImportResult
           noun={config.noun}
-          finishLabel={config.finishLabel}
+          finishLabel={finishLabel ?? config.finishLabel}
           progress={progress}
           total={importTotal}
           results={results}
           isDone={isDone}
           onDownloadReport={downloadReport}
-          onAgain={startOver}
-          onFinish={onCancel}
+          onAgain={preset ? undefined : startOver}
+          onFinish={onFinish
+            ? () => onFinish({
+              imported: results.filter((result) => result.ok).length,
+              failed: results.filter((result) => !result.ok).length,
+            })
+            : onCancel}
         />
       )}
 

@@ -18,6 +18,7 @@ export default function ImportColumnMapping({
   onHeaderChange,
   onFieldChange,
   onNameOrderChange,
+  backLabel = "Ander bestand",
   onBack,
   onNext,
 }) {
@@ -121,7 +122,7 @@ export default function ImportColumnMapping({
       )}
 
       <div className="form-actions">
-        <Button variant="secondary" onClick={onBack}>Ander bestand</Button>
+        <Button variant="secondary" onClick={onBack}>{backLabel}</Button>
         <Button variant="primary" onClick={onNext} disabled={problems.length > 0}>
           Volgende: controleren
         </Button>

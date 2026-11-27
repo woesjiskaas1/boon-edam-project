@@ -57,9 +57,11 @@ export default function ImportUpload({ fields, examples, notes, isReading, error
           <ul className="import-notes">
             {notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
-          <Button variant="secondary" onClick={onDownloadTemplate}>
-            Voorbeeldbestand downloaden
-          </Button>
+          {onDownloadTemplate && (
+            <Button variant="secondary" onClick={onDownloadTemplate}>
+              Voorbeeldbestand downloaden
+            </Button>
+          )}
         </div>
       </div>
     </div>
