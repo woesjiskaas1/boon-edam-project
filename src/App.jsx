@@ -249,6 +249,22 @@ function App() {
     setLocations((current) => current.filter((location) => location.id !== id));
   };
 
+  // Eén medewerker uit een importbestand opslaan, zonder van pagina te wisselen.
+  // Gaat het mis, dan vangt de pagina ImportEmployees de fout op.
+  const handleImportEmployee = async (formData) => {
+    const savedEmployee = await createEmployee(formData);
+    const selectedRoles = jobRoles.filter((role) => formData.roleIds.includes(role.id));
+    setEmployees((current) => [
+      ...current,
+      {
+        ...savedEmployee,
+        roleIds: formData.roleIds,
+        role: selectedRoles.map((role) => role.name).join(", "),
+        skills: formData.skillIds,
+      },
+    ]);
+  };
+
   const handleAddEmployee = async (formData) => {
     const savedEmployee = await createEmployee(formData);
 
@@ -377,7 +393,15 @@ function App() {
             <Route
               path="/medewerkers/importeren"
               element={
-                <ImportEmployees onCancel={() => navigate("/medewerkers")} />
+                <ImportEmployees
+                  employees={employees}
+                  jobRoles={jobRoles}
+                  skills={skills}
+                  countries={countries}
+                  locations={locations}
+                  onImportEmployee={handleImportEmployee}
+                  onCancel={() => navigate("/medewerkers")}
+                />
               }
             />
             <Route

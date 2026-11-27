@@ -1,0 +1,319 @@
+/* Medewerkers importeren. */
+
+/* De 4 stappen bovenaan. */
+.import-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.import-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  color: #718079;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.import-steps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: #52645b;
+  background: #eef2f0;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.import-steps li.is-current {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.import-steps li.is-current span {
+  color: #ffffff;
+  background: var(--color-primary);
+}
+
+.import-steps li.is-done span {
+  color: #ffffff;
+  background: #6fb08f;
+}
+
+.import-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Stap 1 ---------- */
+.import-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  color: #52645b;
+  text-align: center;
+  background: #ffffff;
+  border: 2px dashed #b9c8c0;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.import-dropzone.is-dragging,
+.import-dropzone:hover {
+  background: #f3f8f5;
+  border-color: var(--color-primary);
+}
+
+.import-dropzone strong {
+  color: var(--color-primary);
+}
+
+.import-dropzone span {
+  font-size: 13px;
+}
+
+.import-dropzone-icon {
+  font-size: 32px !important;
+}
+
+/* Het echte bestandsveld is onzichtbaar maar klikbaar (het hele vak). */
+.import-file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.import-help {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.import-help > div {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.import-help h2 {
+  margin: 0 0 8px;
+  color: var(--color-primary);
+  font-size: 16px;
+}
+
+.import-help p,
+.import-notes {
+  color: #52645b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.import-notes {
+  margin: 0 0 14px;
+  padding-left: 18px;
+}
+
+.import-field-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-field-list li {
+  padding: 3px 10px;
+  color: var(--color-primary);
+  background: #e7f0ec;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+/* ---------- Stap 2 ---------- */
+.import-file-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.import-mapping-table {
+  min-width: 560px;
+}
+
+.import-examples {
+  max-width: 320px;
+  color: #718079;
+  font-size: 13px !important;
+  overflow-wrap: anywhere;
+}
+
+.import-mapping-table tr.is-sensitive td {
+  background: #fbfbfb;
+}
+
+.import-sensitive {
+  display: inline-block;
+  padding: 4px 10px;
+  color: #6b4e00;
+  background: #fff3d6;
+  border: 1px solid #f0dca8;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.import-name-order {
+  max-width: 520px;
+}
+
+.import-problems {
+  margin: 0;
+  padding: 12px 16px 12px 32px;
+  color: #8a2a1f;
+  background: #fff4f2;
+  border: 1px solid #f6d3ce;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+/* ---------- Stap 3 ---------- */
+.import-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-chip {
+  padding: 6px 12px;
+  color: #34443d;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.import-chip.is-active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.import-unresolved p {
+  margin: 0 0 12px;
+}
+
+.import-unresolved-group h3 {
+  margin: 16px 0 8px;
+  color: #34443d;
+  font-size: 14px;
+}
+
+.import-unresolved-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-unresolved-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #e9eeeb;
+  font-size: 14px;
+}
+
+.import-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.import-review-table {
+  min-width: 720px;
+}
+
+.import-review-table td {
+  vertical-align: top;
+}
+
+.import-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.import-status.is-ok { color: #1f5d40; background: #e3f2ea; }
+.import-status.is-warning { color: #8a5a00; background: #fff3d6; }
+.import-status.is-duplicate { color: #52645b; background: #eef2f0; }
+.import-status.is-error { color: #b42318; background: #fde8e6; }
+
+.import-chip.is-ok strong { color: #1f5d40; }
+.import-chip.is-warning strong { color: #8a5a00; }
+.import-chip.is-error strong { color: #b42318; }
+
+.import-messages {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: #52645b;
+  font-size: 12px;
+}
+
+/* ---------- Stap 4 ---------- */
+.import-progress {
+  height: 10px;
+  margin: 12px 0 6px;
+  overflow: hidden;
+  background: #eef2f0;
+  border-radius: 10px;
+}
+
+.import-progress span {
+  display: block;
+  height: 100%;
+  background: #2e8b57;
+  transition: width 0.2s ease;
+}
+
+.import-result-line {
+  margin: 12px 0 0 !important;
+  font-weight: 700;
+}
+
+.import-result-line.is-ok { color: #1f5d40 !important; }
+.import-result-line.is-error { color: #b42318 !important; }
+
+@media (min-width: 900px) {
+  .import-help {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Lange keuzes (bijv. de kopregel) mogen op mobiel niet buiten het scherm vallen. */
+.import-page select {
+  max-width: 100%;
+}
