@@ -550,6 +550,9 @@ function App() {
               path="/medewerkers/importeren"
               element={
                 <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="employees"
                   type="employees"
                   context={{ employees, jobRoles, skills, countries, locations }}
                   onImportRow={handleImportEmployee}
@@ -590,6 +593,9 @@ function App() {
               path="/rollen/importeren"
               element={
                 <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="roles"
                   type="roles"
                   context={{ jobRoles, skills }}
                   onImportRow={handleImportRole}
@@ -638,6 +644,9 @@ function App() {
               path="/skills/importeren"
               element={
                 <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="skills"
                   type="skills"
                   context={{ skills, categories: skillCategories }}
                   onImportRow={handleImportSkill}
@@ -663,6 +672,9 @@ function App() {
               path="/certificaten/importeren"
               element={
                 <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="certificates"
                   type="certificates"
                   context={{ certificates, categories: certificateCategories }}
                   onImportRow={handleImportCertificate}
@@ -702,6 +714,9 @@ function App() {
               path="/instellingen/landen-en-vestigingen/importeren"
               element={
                 <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="locations"
                   type="locations"
                   context={{ countries, locations }}
                   onImportRow={handleImportLocation}

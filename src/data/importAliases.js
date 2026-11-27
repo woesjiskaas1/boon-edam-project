@@ -151,13 +151,15 @@ const CATEGORY_WORDS = [
   "categorie", "category", "groep", "soort", "type", "kategorie", "categorie", "categoria",
   "kategoria", "kategori", "类别", "分类",
 ];
-const ESCO_WORDS = ["esco", "esco uri", "esco code", "esco-code", "isco", "isco code", "esco link"];
+const ESCO_WORDS = ["esco", "esco uri", "esco link", "esco-link", "esco url"];
+const ESCO_CODE_WORDS = ["esco code", "esco-code", "escocode", "isco", "isco code", "isco-code"];
 
 export const ROLE_FIELD_ALIASES = {
   name: [...NAME_WORDS, ...FIELD_ALIASES.roles],
   description: DESCRIPTION_WORDS,
   skills: FIELD_ALIASES.skills,
   esco: ESCO_WORDS,
+  escoCode: ESCO_CODE_WORDS,
 };
 
 export const SKILL_FIELD_ALIASES = {

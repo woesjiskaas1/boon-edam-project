@@ -98,9 +98,13 @@ function ImportData({ type, context, onImportRow, notice, onCancel }) {
     setSheetIndex(index);
     setHeaderIndex(header);
     setMapping(guessMapping(sheetRows[header] ?? [], aliases, config.multiFields));
-    // Veel Chinese tekens in het bestand? Dan staat de achternaam waarschijnlijk eerst.
-    const hasChinese = sheetRows.slice(header + 1, header + 20).some((row) => row.some((cell) => /[㐀-鿿]/.test(cell)));
-    setNameOrder(hasChinese ? "last-first" : "first-last");
+    // Is het grootste deel van de rijen Chinees? Dan staan namen in Latijnse
+    // letters ("Wang Fang") waarschijnlijk ook met de achternaam eerst.
+    // Eén Chinese naam tussen Europese namen verandert niets: Chinese tekens
+    // zonder spatie ("张伟") splitst splitFullName altijd goed.
+    const sample = sheetRows.slice(header + 1, header + 51);
+    const chineseRows = sample.filter((row) => row.some((cell) => /[㐀-鿿]/.test(cell))).length;
+    setNameOrder(sample.length > 0 && chineseRows / sample.length > 0.5 ? "last-first" : "first-last");
   };
 
   const handleFile = async (file) => {

@@ -84,7 +84,7 @@ function tidyName(name) {
 
 // ---------- Rollen ----------
 
-// Velden: name (verplicht), description, skills, esco.
+// Velden: name (verplicht), description, skills, esco (link), escoCode.
 export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) {
   const { jobRoles, skills } = context;
   const learned = mergeLearned(context.learned, choices);
@@ -124,10 +124,14 @@ export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) 
       }
     }
 
-    // ESCO: een link (http://data.europa.eu/esco/occupation/...) of een code (2423.1).
+    // ESCO: een link (http://data.europa.eu/esco/occupation/...) en/of een code (2423.1).
+    // Staat er een code in de link-kolom, dan is het toch een code.
     const esco = get("esco");
     const escoUri = esco.startsWith("http") ? esco : "";
-    const escoCode = esco && !escoUri ? esco : "";
+    const escoCode = get("escoCode") || (esco && !escoUri ? esco : "");
+    // Uit ESCO? Dan is de naam uit het bestand ook de officiële ESCO-naam.
+    // Later kun je op de rolpagina een eigen Boon Edam-naam geven.
+    const escoTitle = escoUri || escoCode ? name : "";
 
     return {
       line,
@@ -140,6 +144,7 @@ export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) 
         skills: skillIds.map((id) => ({ id })),
         escoUri,
         escoCode,
+        escoTitle,
       },
     };
   });

@@ -32,7 +32,7 @@ test("categorieën worden vertaald naar de categorie van het portaal", () => {
 
 test("kolommen van rollen, skills en certificaten worden herkend", () => {
   const roleMapping = guessMapping(["Funktion", "Beschreibung", "Fähigkeiten", "ESCO-code"], ROLE_FIELD_ALIASES, ["skills"]);
-  assert.deepEqual(roleMapping.map((column) => column.field), ["name", "description", "skills", "esco"]);
+  assert.deepEqual(roleMapping.map((column) => column.field), ["name", "description", "skills", "escoCode"]);
   assert.equal(guessMapping(["Compétence", "Catégorie"], SKILL_FIELD_ALIASES, [])[1].field, "category");
   assert.equal(guessMapping(["Zertifikat"], CERTIFICATE_FIELD_ALIASES, [])[0].field, "name");
   // Eén herkende kolom is genoeg om de kopregel te vinden.
@@ -54,6 +54,7 @@ test("rollen: dubbelen, onbekende skills en ESCO", () => {
   assert.equal(rows[1].status, "ok");
   assert.deepEqual(rows[1].data.skills, [{ id: 7 }]);
   assert.equal(rows[1].data.escoCode, "7212.1");
+  assert.equal(rows[1].data.escoTitle, "Monteur");
   assert.equal(rows[2].status, "duplicate");
   assert.equal(rows[2].line, 5);
   assert.equal(unresolved.skill.size, 0);
