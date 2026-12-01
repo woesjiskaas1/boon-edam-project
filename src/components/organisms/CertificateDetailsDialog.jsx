@@ -2,13 +2,15 @@ import { useEffect, useId, useRef } from "react";
 import Button from "../atoms/Button";
 import { getCertificateDetails } from "../../utils/certificateDetails";
 
-export default function CertificateDetailsDialog({ certificate, onClose }) {
+export default function CertificateDetailsDialog({ certificate, onShowEmployees, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
   const topicsId = useId();
+  const skillsId = useId();
   const sourcesId = useId();
   const details = getCertificateDetails(certificate);
+  const employeeCount = certificate.employeeIds.length;
   const information = [
     { label: "Doelgroep", value: details.audience },
     { label: "Bewijs en erkenning", value: details.recognition },
@@ -39,6 +41,17 @@ export default function CertificateDetailsDialog({ certificate, onClose }) {
       </header>
 
       <p id={descriptionId} className="certificate-details-summary">{details.summary}</p>
+
+      {certificate.escoSkills?.length > 0 && (
+        <section className="certificate-details-section" aria-labelledby={skillsId}>
+          <h3 id={skillsId}>Gekoppelde ESCO-vaardigheden</h3>
+          <ul>
+            {certificate.escoSkills.map(({ name, uri }) => (
+              <li key={uri}><a href={uri} target="_blank" rel="noreferrer">{name}</a></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {information.length > 0 && (
         <dl className="certificate-details-info">
@@ -82,6 +95,13 @@ export default function CertificateDetailsDialog({ certificate, onClose }) {
       )}
 
       <div className="skills-dialog-actions">
+        <Button
+          variant="secondary"
+          aria-haspopup="dialog"
+          onClick={() => onShowEmployees(certificate)}
+        >
+          {employeeCount} {employeeCount === 1 ? "medewerker" : "medewerkers"}
+        </Button>
         <Button variant="secondary" onClick={() => dialogRef.current.close()}>Sluiten</Button>
       </div>
     </dialog>

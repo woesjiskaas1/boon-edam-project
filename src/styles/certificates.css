@@ -74,24 +74,34 @@
 .certificate-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   min-width: 0;
-  gap: 12px;
+  gap: 10px;
   padding: 15px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: #fff;
 }
 
+.certificate-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.certificate-card-category {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .certificate-card-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  flex: 0 0 36px;
+  height: 36px;
   border-radius: 8px;
   background: #edf2ef;
   color: var(--color-primary);
-  font-size: 18px;
 }
 
 .certificate-card-icon[data-tone="safety"] {
@@ -110,14 +120,14 @@
 }
 
 .certificate-card-heading {
-  display: grid;
-  gap: 3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .certificate-card-category,
-.certificate-card-count,
+.certificate-card-description,
 .certificates-result {
   margin: 0;
   color: var(--certificate-secondary-text);
@@ -125,37 +135,63 @@
 }
 
 .certificate-card-heading h2 {
+  min-width: 0;
   margin: 0;
   color: var(--color-primary);
   font-size: 17px;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-.certificate-card-title {
-  display: inline;
+.certificate-card-description {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.certificate-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.certificate-skill-chip {
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #edf4ef;
+  color: var(--color-primary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.skills-form .certificate-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 3px;
+}
+
+.certificate-skill-remove {
+  flex: none;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
-  color: inherit;
+  border-radius: 4px;
   background: transparent;
+  color: inherit;
   font: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  text-align: left;
-  overflow-wrap: anywhere;
+  font-size: 17px;
   cursor: pointer;
 }
 
-.certificate-card-title:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.certificate-card-info {
-  margin-left: 6px;
-  color: #52665d;
-  font-size: 14px;
-  white-space: nowrap;
+.certificate-skill-remove:hover {
+  background: #dcebe1;
 }
 
 .certificate-details-dialog {
@@ -258,29 +294,33 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  align-self: stretch;
   gap: 4px 8px;
   margin-top: auto;
-}
-
-.certificate-card-count {
-  font-variant-numeric: tabular-nums;
+  padding-top: 5px;
+  border-top: 1px solid var(--color-border);
 }
 
 .certificate-card-employees {
-  min-height: 34px;
-  padding: 4px 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  margin-inline-start: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #edf4ef;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .certificate-card-employees:hover {
-  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: #e4efe8;
 }
 
 .certificate-employees-dialog {
@@ -358,7 +398,11 @@
   overflow-wrap: anywhere;
 }
 
-.certificate-card-edit {
+.certificate-card-edit,
+.certificate-card-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 34px;
   padding: 4px 7px;
   border: 0;
@@ -370,9 +414,11 @@
   cursor: pointer;
 }
 
-.certificate-card-edit:hover {
+.certificate-card-edit:hover,
+.certificate-card-details:hover {
   background: #f0f4f2;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .certificates-empty {
@@ -406,7 +452,7 @@
   .certificates-filter,
   .certificates-sort select,
   .certificate-card-employees,
-  .certificate-card-title,
+  .certificate-card-details,
   .certificate-details-close,
   .certificate-employees-close,
   .certificate-card-edit {

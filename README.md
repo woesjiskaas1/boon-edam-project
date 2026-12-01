@@ -145,11 +145,12 @@ categorie en te sorteren op naam of het aantal unieke gekoppelde medewerkers.
 Het overzicht leest de typen en koppelingen via de API. Bij ontbrekende
 gegevens toont het fictieve voorbeelden.
 
-In de kaartweergave opent de naam een detailvenster.
-Voor herkende certificaten bevat het venster uitleg en bronlinks. Het aantal
-medewerkers opent de lijst met koppelingen. Toevoegen, bewerken en verwijderen
-werkt binnen de sessie. Bij verversen laadt het portaal de begingegevens
-opnieuw.
+Elke kaart toont de categorie, het aantal medewerkers en eventueel gekoppelde
+ESCO-vaardigheden. Via **Details** open je het certificaat. Voor herkende
+certificaten bevat dit venster uitleg en bronlinks. Klik op het aantal
+medewerkers om de lijst te openen. Bij toevoegen of bewerken kun je ESCO-vaardigheden
+zoeken en koppelen. Wijzigingen gelden voor de sessie. Bij verversen laadt het
+portaal de begingegevens opnieuw.
 
 ## Routes
 

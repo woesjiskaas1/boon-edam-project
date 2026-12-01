@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Button from "../atoms/Button";
+import EscoAutocomplete from "../molecules/EscoAutocomplete";
 import FormField from "../molecules/FormField";
 
 export default function CertificateFormDialog({
@@ -18,6 +19,8 @@ export default function CertificateFormDialog({
   const [name, setName] = useState(certificate?.name || "");
   const [category, setCategory] = useState(certificate ? certificate.category || "" : defaultCategory);
   const [error, setError] = useState("");
+  const [skillQuery, setSkillQuery] = useState("");
+  const [escoSkills, setEscoSkills] = useState(certificate?.escoSkills ?? []);
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal();
@@ -48,8 +51,17 @@ export default function CertificateFormDialog({
       name: trimmedName,
       category: existingCategory || trimmedCategory,
       employeeIds: certificate?.employeeIds || [],
+      escoSkills,
     });
     dialogRef.current.close();
+  };
+
+  const addEscoSkill = ({ name, uri }) => {
+    const skillId = uri.split("/").at(-1);
+    setEscoSkills((current) => current.some((skill) => skill.uri.split("/").at(-1) === skillId)
+      ? current
+      : [...current, { name, uri }]);
+    setSkillQuery("");
   };
 
   return (
@@ -76,6 +88,28 @@ export default function CertificateFormDialog({
         <datalist id={categoriesId}>
           {categories.map((item) => <option key={item} value={item} />)}
         </datalist>
+        <EscoAutocomplete
+          value={skillQuery}
+          onChange={setSkillQuery}
+          onSelect={addEscoSkill}
+          selectionOnly
+        />
+        {escoSkills.length > 0 && (
+          <ul className="certificate-skill-list" aria-label="Gekoppelde ESCO-vaardigheden">
+            {escoSkills.map(({ name, uri }) => (
+              <li className="certificate-skill-chip" key={uri}>
+                {name}
+                <Button
+                  className="certificate-skill-remove"
+                  aria-label={`${name} ontkoppelen`}
+                  onClick={() => setEscoSkills((current) => current.filter((skill) => skill.uri !== uri))}
+                >
+                  <span aria-hidden="true">×</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="skills-dialog-footer">
           {certificate && (
             <Button className="skill-delete-button" onClick={() => onDelete(certificate)} aria-label={`${certificate.name} verwijderen`}>

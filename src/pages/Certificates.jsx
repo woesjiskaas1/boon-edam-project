@@ -127,6 +127,7 @@ function Certificates({ certificates, employees = [], isExample = false, notice,
       {certificateDetails && (
         <CertificateDetailsDialog
           certificate={certificateDetails}
+          onShowEmployees={setSelectedCertificate}
           onClose={() => setCertificateDetails(null)}
         />
       )}

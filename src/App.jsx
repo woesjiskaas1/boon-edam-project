@@ -86,7 +86,7 @@ function App() {
       .then((loadedSkills) => setSkills(loadedSkills))
       .catch((error) => setEmployeesError(error.message));
 
-    const exampleNotice = "Je ziet voorbeeldcertificaten met fictieve medewerkeraantallen.";
+    const exampleNotice = "Je ziet democertificaten met voorbeeldkoppelingen voor medewerkers en ESCO-vaardigheden.";
     getCertificates()
       .then((loadedCertificates) => {
         if (loadedCertificates.length > 0) {
