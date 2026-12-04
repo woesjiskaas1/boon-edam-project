@@ -18,15 +18,25 @@ import initialLocations from "./data/locations";
 import Skills from "./pages/Skills";
 import Certificates from "./pages/Certificates";
 
-import ImportEmployees from "./pages/ImportEmployees";
+import ImportData from "./pages/ImportData";
+import ImportAll from "./pages/ImportAll";
+import skillCategories from "./data/skillCategories";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
 import AddEmployee from "./pages/AddEmployee";
-import exampleCertificates from "./data/certificates";
+import exampleCertificates, { certificateCategories } from "./data/certificates";
 import exampleEmployees from "./data/employees";
 import { deleteCertificateType, getCertificates, saveCertificateAward, saveCertificateType } from "./services/certificateService";
+import {
+  getCountriesAndLocations,
+  ensureCountry,
+  deleteCountry,
+  ensureLocation,
+  deleteLocation,
+} from "./services/locationService";
+import { findCountryCode } from "./utils/worldCountries";
 
 import {
   getEmployees,
@@ -42,6 +52,7 @@ import {
   updateJobRoleName,
   updateJobRoleSkills,
   removeEmployeeFromRole,
+  isMissingRoute,
 } from "./services/employeeService";
 
 import initialPortalUsers, { invitations as initialInvitations } from "./data/portalUsers";
@@ -61,9 +72,12 @@ function App() {
   const [jobRoles, setJobRoles] = useState([]);
   const [skills, setSkills] = useState([]);
   const [certificates, setCertificates] = useState([]);
-  // Landen en vestigingen: nog geen database, dus we beginnen met de vaste lijsten.
+  // Landen en vestigingen: eerst de vaste lijsten, daarna (als het lukt) uit de database.
   const [countries, setCountries] = useState(initialCountries);
   const [locations, setLocations] = useState(initialLocations);
+  // Staan landen en vestigingen in de database? Zo niet (de route bestaat nog
+  // niet), dan werkt dat onderdeel alleen in de state, zoals eerst.
+  const [locationsInDatabase, setLocationsInDatabase] = useState(false);
   const [certificatesNotice, setCertificatesNotice] = useState("");
   const [usesExampleCertificates, setUsesExampleCertificates] = useState(false);
   // Met navigate ga je in de code naar een andere URL.
@@ -85,6 +99,17 @@ function App() {
     getSkills()
       .then((loadedSkills) => setSkills(loadedSkills))
       .catch((error) => setEmployeesError(error.message));
+
+    getCountriesAndLocations()
+      .then((loaded) => {
+        setCountries(loaded.countries);
+        setLocations(loaded.locations);
+        setLocationsInDatabase(true);
+      })
+      .catch(() => {
+        // De backend heeft (nog) geen /countries: dan de vaste lijsten.
+        setLocationsInDatabase(false);
+      });
 
     const exampleNotice = "Je ziet democertificaten met voorbeeldkoppelingen voor medewerkers en ESCO-vaardigheden.";
     getCertificates()
@@ -232,24 +257,155 @@ function App() {
   // en zet hem daarna achteraan in de lijst.
   // "async": we wachten op de backend. Gaat er iets mis, dan gooit
   // createEmployee een fout; die vangt de pagina AddEmployee op.
-  // ---------- Landen en vestigingen (alleen in de state, nog geen database) ----------
-  const handleAddCountry = (name) => {
-    // Nieuwe landen hebben (nog) geen vlag; die staan alleen in assets/flags.svg.
-    setCountries((current) => [...current, { code: "", name }]);
+  // ---------- Landen en vestigingen ----------
+  // Staan landen in de database (de backend kent /countries), dan eerst daar
+  // opslaan en daarna in de state. Anders alleen in de state (na verversen weg).
+
+  // Doet een verzoek naar de database als dat kan. Geeft het antwoord terug,
+  // of null als we zonder database werken. Bestaat de route niet (meer),
+  // dan schakelen we over op alleen de state.
+  const tryDatabase = async (call) => {
+    if (!locationsInDatabase) return null;
+    try {
+      return await call();
+    } catch (error) {
+      if (!isMissingRoute(error)) throw error;
+      setLocationsInDatabase(false);
+      return null;
+    }
   };
 
-  const handleDeleteCountry = (name) => {
-    setCountries((current) => current.filter((country) => country.name !== name));
+  // Toevoegen aan de state, maar niet dubbel.
+  const addCountryToState = (country) => {
+    setCountries((current) => (current.some((item) => item.name === country.name) ? current : [...current, country]));
+  };
+  const addLocationToState = (location) => {
+    setLocations((current) =>
+      current.some((item) => item.country === location.country && item.name === location.name)
+        ? current
+        : [...current, location]
+    );
+  };
+  // Id voor een vestiging die alleen in de state staat, bijv. "spanje-madrid".
+  const localLocationId = (country, name) => `${country}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+  const handleAddCountry = async (name) => {
+    try {
+      // De landcode zoeken we op: "Spanje" -> "es" (zie utils/worldCountries.js).
+      const code = findCountryCode(name).toLowerCase();
+      const saved = await tryDatabase(() => ensureCountry({ name, code }));
+      addCountryToState(saved ?? { code, name });
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
   };
 
-  const handleAddLocation = (country, name) => {
-    // Een uniek id maken uit land + naam, bijv. "spanje-madrid".
-    const id = `${country}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    setLocations((current) => [...current, { id, name, country }]);
+  const handleDeleteCountry = async (name) => {
+    try {
+      const country = countries.find((item) => item.name === name);
+      if (country?.id) {
+        // De backend weigert een land met vestigingen: die dus eerst weghalen.
+        await tryDatabase(async () => {
+          for (const location of locations.filter((item) => item.country === name)) {
+            await deleteLocation(location.id);
+          }
+          await deleteCountry(country.id);
+          return true;
+        });
+      }
+      setCountries((current) => current.filter((item) => item.name !== name));
+      setLocations((current) => current.filter((location) => location.country !== name));
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
   };
 
-  const handleDeleteLocation = (id) => {
-    setLocations((current) => current.filter((location) => location.id !== id));
+  const handleAddLocation = async (countryName, name) => {
+    try {
+      const country = countries.find((item) => item.name === countryName);
+      const saved = await tryDatabase(async () => {
+        const savedCountry = await ensureCountry({ name: countryName, code: country?.code });
+        return ensureLocation({ name, countryId: savedCountry.id });
+      });
+      addLocationToState({ id: saved?.id ?? localLocationId(countryName, name), name, country: countryName });
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
+  };
+
+  const handleDeleteLocation = async (id) => {
+    try {
+      // Een getal = een vestiging uit de database.
+      if (/^\d+$/.test(String(id))) await tryDatabase(() => deleteLocation(id));
+      setLocations((current) => current.filter((location) => location.id !== id));
+    } catch (error) {
+      setEmployeesError(error.message);
+    }
+  };
+
+  // Eén medewerker uit een importbestand opslaan, zonder van pagina te wisselen.
+  // Gaat het mis, dan vangt de pagina ImportEmployees de fout op.
+  const handleImportEmployee = async (formData) => {
+    const savedEmployee = await createEmployee(formData);
+    const selectedRoles = jobRoles.filter((role) => formData.roleIds.includes(role.id));
+    setEmployees((current) => [
+      ...current,
+      {
+        ...savedEmployee,
+        roleIds: formData.roleIds,
+        role: selectedRoles.map((role) => role.name).join(", "),
+        skills: formData.skillIds,
+      },
+    ]);
+  };
+
+  // ---------- Importeren (rollen, skills, certificaten, landen) ----------
+  // Elke functie slaat één rij uit het importbestand op. Gaat het mis, dan
+  // gooit hij een fout; die vangt de pagina ImportData op en toont hem per rij.
+
+  // Eén rol opslaan, zonder naar de detailpagina te gaan (anders dan handleAddRole).
+  const handleImportRole = async (roleData) => {
+    const newRole = await createJobRole(roleData);
+    setJobRoles((current) => [...current, newRole]);
+  };
+
+  // Eén skill opslaan, met categorie. Geeft de backend (nog) geen categorie
+  // terug, dan houden we die uit het bestand in de state.
+  const handleImportSkill = async ({ name, category }) => {
+    const created = await createSkill({ name, category });
+    setSkills((current) => [...current, { ...created, category: created.category || category }]);
+  };
+
+  // Eén certificaattype toevoegen (Algemeen importeren), met de opslagfunctie
+  // van Senn (saveCertificateType). Staan er nog voorbeeldcertificaten in
+  // beeld, dan halen we die weg: vanaf nu zie je de echte uit de database.
+  // Behaalde certificaten (wie heeft wat, tot wanneer) importeer je met
+  // "Certificaten importeren" op de certificatenpagina van Senn.
+  const handleImportCertificate = async ({ name, category }) => {
+    const saved = await saveCertificateType({ name, category, kind: "certificate", skillIds: [] });
+    if (usesExampleCertificates) {
+      setUsesExampleCertificates(false);
+      setCertificatesNotice("");
+    }
+    setCertificates((current) => [
+      ...current.filter((item) => /^\d+$/.test(String(item.id))),
+      saved,
+    ]);
+  };
+
+  // Eén land (en eventueel een vestiging) toevoegen. Staat het land er al,
+  // dan voegen we het niet nog eens toe. We gebruiken "current" (de nieuwste
+  // state), omdat er tijdens het importeren al rijen bij gekomen kunnen zijn.
+  // ensureCountry/ensureLocation maken het alleen aan als het nog niet bestaat.
+  const handleImportLocation = async ({ country, location }) => {
+    const savedCountry = await tryDatabase(() => ensureCountry(country));
+    addCountryToState(savedCountry ?? { code: country.code, name: country.name });
+    if (location) {
+      const saved = savedCountry
+        ? await tryDatabase(() => ensureLocation({ name: location, countryId: savedCountry.id }))
+        : null;
+      addLocationToState({ id: saved?.id ?? localLocationId(country.name, location), name: location, country: country.name });
+    }
   };
 
   const handleAddEmployee = async (formData) => {
@@ -267,6 +423,35 @@ function App() {
 
     setEmployees((current) => [...current, newEmployee]);
     navigate("/medewerkers");
+  };
+
+  // ---------- Importeren: per soort wat de importpagina nodig heeft ----------
+  // context = wat het portaal al kent (om te controleren en dubbelen te vinden),
+  // onImportRow = de functie die één rij opslaat. Gebruikt door de losse
+  // importpagina's én door Algemeen importeren (/importeren).
+  const importSetups = {
+    employees: {
+      context: { employees, jobRoles, skills, countries, locations },
+      onImportRow: handleImportEmployee,
+    },
+    roles: {
+      context: { jobRoles, skills },
+      onImportRow: handleImportRole,
+    },
+    skills: {
+      context: { skills, categories: skillCategories },
+      onImportRow: handleImportSkill,
+    },
+    certificates: {
+      // Voorbeeldcertificaten tellen niet mee bij "Bestaat al".
+      context: { certificates: usesExampleCertificates ? [] : certificates, categories: certificateCategories },
+      onImportRow: handleImportCertificate,
+    },
+    locations: {
+      context: { countries, locations },
+      onImportRow: handleImportLocation,
+      notice: locationsInDatabase ? "" : "Landen en vestigingen staan nog niet in de database: na verversen zijn ze weg.",
+    },
   };
 
   // Inloggen: de gebruiker wordt de ingelogde gebruiker.
@@ -378,9 +563,20 @@ function App() {
               }
             />
             <Route
+              path="/importeren"
+              element={<ImportAll setups={importSetups} onFinish={() => navigate("/medewerkers")} />}
+            />
+            <Route
               path="/medewerkers/importeren"
               element={
-                <ImportEmployees onCancel={() => navigate("/medewerkers")} />
+                <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="employees"
+                  type="employees"
+                  {...importSetups.employees}
+                  onCancel={() => navigate("/medewerkers")}
+                />
               }
             />
             <Route
@@ -411,9 +607,23 @@ function App() {
                   skills={skills}
                   employees={employees}
                   onAddRole={() => navigate("/rollen/nieuw")}
+                  onImport={() => navigate("/rollen/importeren")}
                 />
               }
-/>
+            />
+            <Route
+              path="/rollen/importeren"
+              element={
+                <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="roles"
+                  type="roles"
+                  {...importSetups.roles}
+                  onCancel={() => navigate("/rollen")}
+                />
+              }
+            />
             <Route
               path="/rollen/nieuw"
               element={
@@ -448,6 +658,20 @@ function App() {
                   certificates={certificates}
                   onSaveSkill={handleSaveSkill}
                   onDeleteSkill={handleDeleteSkill}
+                  onImport={() => navigate("/skills/importeren")}
+                />
+              }
+            />
+            <Route
+              path="/skills/importeren"
+              element={
+                <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="skills"
+                  type="skills"
+                  {...importSetups.skills}
+                  onCancel={() => navigate("/skills")}
                 />
               }
             />
@@ -488,7 +712,22 @@ function App() {
                   onDeleteCountry={handleDeleteCountry}
                   onAddLocation={handleAddLocation}
                   onDeleteLocation={handleDeleteLocation}
+                  inDatabase={locationsInDatabase}
+                  onImport={() => navigate("/instellingen/landen-en-vestigingen/importeren")}
                   onBack={() => navigate("/instellingen")}
+                />
+              }
+            />
+            <Route
+              path="/instellingen/landen-en-vestigingen/importeren"
+              element={
+                <ImportData
+                  // key: elke soort is een eigen pagina. Zonder key gebruikt React
+                  // hetzelfde component opnieuw en blijft de vorige import staan.
+                  key="locations"
+                  type="locations"
+                  {...importSetups.locations}
+                  onCancel={() => navigate("/instellingen/landen-en-vestigingen")}
                 />
               }
             />

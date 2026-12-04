@@ -5,6 +5,7 @@ const navigationItems = [
   { path: "/skills", label: "Skills", icon: "★" },
   { path: "/skills-matrix", label: "Skills-matrix", icon: "▦" },
   { path: "/certificaten", label: "Certificaten", icon: "✓" },
+  { path: "/importeren", label: "Importeren", icon: "⇪" },
   { path: "/instellingen", label: "Instellingen", icon: "⚙" },
 ];
 

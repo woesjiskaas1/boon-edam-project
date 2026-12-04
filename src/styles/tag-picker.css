@@ -105,13 +105,30 @@
   display: block;
 }
 
+/* Elke keuze is een knop over de hele breedte, zonder de standaard
+   grijze knopstijl van de browser. */
 .tag-picker-option {
-  padding: 8px 10px;
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  color: #22312b;
+  background: transparent;
+  border: none;
   border-radius: 6px;
+  font: inherit;
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
 
-.tag-picker-option:hover {
+.tag-picker-option:hover,
+.tag-picker-option:focus-visible {
   background: #f0f4f2;
+  outline: none;
+}
+
+.tag-picker-empty {
+  padding: 9px 10px;
+  color: #718079;
+  font-size: 14px;
 }

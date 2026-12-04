@@ -6,7 +6,7 @@ import RolesTable from "../components/organisms/RolesTable";
 import "../styles/roles.css";
 
 // Overzicht van alle rollen, als tabel. Bewerken gebeurt op de detailpagina.
-function Roles({ jobRoles, skills, employees, onAddRole }) {
+function Roles({ jobRoles, skills, employees, onAddRole, onImport }) {
   // Wat er in het zoekveld staat, en hoe we sorteren.
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("name");
@@ -48,9 +48,14 @@ function Roles({ jobRoles, skills, employees, onAddRole }) {
           <p>Alle rollen binnen Boon Edam. Klik op een rol voor de details.</p>
         </div>
 
-        <Button variant="primary" onClick={onAddRole}>
-          Rol toevoegen
-        </Button>
+        <div className="employees-header-actions">
+          <Button variant="secondary" onClick={onImport}>
+            Importeren
+          </Button>
+          <Button variant="primary" onClick={onAddRole}>
+            Rol toevoegen
+          </Button>
+        </div>
       </div>
 
       <div className="roles-tools">
