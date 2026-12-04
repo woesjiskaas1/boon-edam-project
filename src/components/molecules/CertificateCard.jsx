@@ -1,4 +1,5 @@
 import Button from "../atoms/Button";
+import { certificateKinds } from "../../data/certificates";
 import { getCertificateDetails } from "../../utils/certificateDetails";
 
 const categoryIcons = new Map([
@@ -16,14 +17,16 @@ export default function CertificateCard({ certificate, onShowDetails, onShowEmpl
   const category = certificate.category?.trim() || "";
   const icon = categoryIcons.get(category.toLocaleLowerCase("nl")) ?? defaultIcon;
   const employeeCount = certificate.employeeIds.length;
-  const escoSkills = certificate.escoSkills ?? [];
+  const skills = certificate.linkedSkills?.length ? certificate.linkedSkills :
+    (certificate.escoSkills ?? []).map(({ name, uri }) => ({ id: uri, name }));
+  const kindLabel = certificate.kind !== "certificate" ? certificateKinds[certificate.kind] : "";
   const details = getCertificateDetails(certificate);
   const description = certificate.description?.trim() || (details.researched ? details.summary : "");
 
   return (
     <li className="certificate-card">
       <div className="certificate-card-meta">
-        <p className="certificate-card-category">{category || "Zonder categorie"}</p>
+        <p className="certificate-card-category">{[kindLabel, category || "Zonder categorie"].filter(Boolean).join(" · ")}</p>
         <Button
           className="certificate-card-employees"
           aria-label={`Bekijk medewerkers met ${certificate.name} (${employeeCount})`}
@@ -46,20 +49,22 @@ export default function CertificateCard({ certificate, onShowDetails, onShowEmpl
         <h2>{certificate.name}</h2>
       </div>
       {description && <p className="certificate-card-description">{description}</p>}
-      {escoSkills.length > 0 && (
-        <ul className="certificate-skill-list" aria-label="Gekoppelde ESCO-kennis en -vaardigheden">
-          {escoSkills.map(({ name, uri }) => <li className="certificate-skill-chip" key={uri}>{name}</li>)}
+      {skills.length > 0 && (
+        <ul className="certificate-skill-list" aria-label="Gekoppelde vaardigheden / skills">
+          {skills.map(({ name, id }) => <li className="certificate-skill-chip" key={id}>{name}</li>)}
         </ul>
       )}
       <div className="certificate-card-footer">
-        <Button
-          className="certificate-card-edit"
-          aria-label={`Bewerken: ${certificate.name}`}
-          aria-haspopup="dialog"
-          onClick={() => onEdit(certificate)}
-        >
-          Bewerken
-        </Button>
+        {onEdit && (
+          <Button
+            className="certificate-card-edit"
+            aria-label={`Bewerken: ${certificate.name}`}
+            aria-haspopup="dialog"
+            onClick={() => onEdit(certificate)}
+          >
+            Bewerken
+          </Button>
+        )}
         <Button
           className="certificate-card-details"
           aria-label={`Details van ${certificate.name}`}

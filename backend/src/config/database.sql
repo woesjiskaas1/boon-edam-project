@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS certificate_type (
     certificate_type_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
+    category VARCHAR(255),
+    kind ENUM('certificate', 'diploma', 'qualification') NOT NULL DEFAULT 'certificate',
     validity_period_months INT,
     is_active BOOLEAN DEFAULT TRUE
 );
@@ -28,7 +30,21 @@ CREATE TABLE IF NOT EXISTS certificate_type (
 CREATE TABLE IF NOT EXISTS skill (
     skill_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
-    description TEXT
+    description TEXT,
+    category VARCHAR(255),
+    esco_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    esco_title VARCHAR(255),
+    esco_category_uri VARCHAR(255),
+    esco_category_code VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS certificate_type_skill (
+    certificate_type_id BIGINT UNSIGNED NOT NULL,
+    skill_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (certificate_type_id, skill_id),
+    FOREIGN KEY (certificate_type_id) REFERENCES certificate_type(certificate_type_id) ON DELETE CASCADE,
+    FOREIGN KEY (skill_id) REFERENCES skill(skill_id)
 );
 
 CREATE TABLE IF NOT EXISTS job_role (
@@ -62,6 +78,8 @@ CREATE TABLE IF NOT EXISTS employee_certificate (
     certificate_number VARCHAR(100),
     issue_date DATE,
     expiry_date DATE,
+    has_no_expiry BOOLEAN NOT NULL DEFAULT FALSE,
+    issuer VARCHAR(255),
     status VARCHAR(50),
     notes TEXT,
     UNIQUE (employee_id, certificate_type_id, certificate_number),

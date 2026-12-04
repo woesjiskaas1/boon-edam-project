@@ -132,25 +132,49 @@ voer zelf een naam in. De lokale lijsten bieden dezelfde zoekmogelijkheid
 bij verbindingsproblemen. Zie de [ESCO-API](https://esco.ec.europa.eu/en/use-esco/use-esco-services-api/esco-web-service-api),
 de [skillcatalogus](public/data/esco-skills.json) en de [categorielijst](public/data/esco-categories.json).
 
-De frontend heeft formulieren voor toevoegen, bewerken en verwijderen van
-skills. De PHP-backend heeft momenteel alleen een leesroute voor de
-skillcatalogus. Daardoor worden veranderingen aan skillnamen, categorieën
-en ESCO-koppelingen nog niet opgeslagen. De API kan bestaande skills wel aan
-medewerkers koppelen en die koppelingen verwijderen.
+De skillcatalogus bewaart eigen skills, categorieën en ESCO-referenties in de
+database. Bij een skill staan de gekoppelde certificaattypen, diploma’s en
+kwalificaties.
 
 ### Certificaten
 
 Open **Certificaten** om certificaattypen te bekijken, te filteren op
 categorie en te sorteren op naam of het aantal unieke gekoppelde medewerkers.
-Het overzicht leest de typen en koppelingen via de API. Bij ontbrekende
-gegevens toont het fictieve voorbeelden.
+Het overzicht leest typen en behaalde registraties via de API. Bij een
+verbindingsfout kun je fictieve voorbeelden bekijken of opnieuw ophalen.
 
-Elke kaart toont de categorie, het aantal medewerkers en eventueel gekoppelde
-ESCO-vaardigheden. Via **Details** open je het certificaat. Voor herkende
-certificaten bevat dit venster uitleg en bronlinks. Klik op het aantal
-medewerkers om de lijst te openen. Bij toevoegen of bewerken kun je ESCO-vaardigheden
-zoeken en koppelen. Wijzigingen gelden voor de sessie. Bij verversen laadt het
-portaal de begingegevens opnieuw.
+Bij het aanmaken of bewerken kies je een certificaat, diploma of kwalificatie
+en koppel je bestaande skills, eventueel met een ESCO-bron. Via het
+medewerkersaantal of de medewerkerpagina registreer je het behaalde bewijs
+met de bekende uitgiftedatum, de eventuele vervaldatum en optioneel de
+uitgevende instantie of referentie. **Onbekend** betekent dat de vervaldatum
+ontbreekt. **Geen vervaldatum** is een expliciete keuze. Een type met behaalde
+registraties wordt beschermd tegen verwijderen.
+
+**Vervaloverzicht** gebruikt standaard drie kalendermaanden vanaf vandaag
+in de tijdzone Europe/Amsterdam. De einddatum valt binnen de periode. Een
+bewijs verloopt pas na de opgegeven vervaldatum. Per type telt iedere
+medewerker eenmaal mee. Een bewijs zonder vervaldatum of, anders, het geldige
+bewijs met de verste vervaldatum telt mee voor de planning. Zonder geldig
+bewijs geldt de meest recente registratie. Eerdere bewijzen blijven per
+medewerker beschikbaar. Gebruik de filters voor type, periode en status en
+de vervaldatumsortering om een trainingsgroep samen te stellen.
+
+Via **Certificaten importeren** kies of sleep je een UTF-8-CSV met komma’s of
+puntkomma’s. Gebruik het downloadbare voorbeeld voor de kolommen **Naam**
+(verplicht), **Omschrijving**, **Categorie**, **Geldigheid (maanden)** en
+**Actief**. Een bestand mag maximaal 500 gegevensrijen bevatten en 2 MiB groot zijn.
+Controleer de kolomkoppelingen, kies bij onbekende categorieën een bestaande
+categorie of **Zonder categorie** en bekijk de acties en fouten per rij.
+
+De import gebruikt de unieke naam van het certificaattype. Bestaande typen
+worden standaard overgeslagen. Als je bewust voor bijwerken kiest, worden
+alleen de gekoppelde velden bijgewerkt. Een lege cel maakt een gekoppelde
+omschrijving, categorie of geldigheid leeg. Een lege cel bij **Actief**
+behoudt de bestaande waarde of krijgt bij een nieuw type de standaard
+**actief**. Herhaalde namen binnen het bestand worden overgeslagen.
+Na bevestiging schrijft de API de volledige import in één transactie naar
+de database. Geïmporteerde typen blijven na verversen beschikbaar.
 
 ## Routes
 
@@ -192,10 +216,16 @@ medewerkersnummer `employee_number`. Zie [index.php](backend/public/index.php).
 | GET | `/job-roles` | Rolcatalogus met standaardskills. |
 | POST | `/employees/{id}/job-roles` | Een rol koppelen en de standaardskills aan de medewerker toevoegen. |
 | GET | `/skills` | Skillcatalogus. |
+| POST, PATCH | `/skills`, `/skills/{id}` | Eigen of ESCO-skill aanmaken en bewerken. |
 | POST | `/employees/{id}/skills` | Een bestaande skill aan een medewerker koppelen. |
 | DELETE | `/employees/{id}/skills/{skillId}` | Een skillkoppeling bij een medewerker verwijderen. |
 | GET | `/certificates`, `/certificates/{name}` | Certificaattypen, eventueel gezocht op naam. |
+| POST, PATCH, DELETE | `/certificates`, `/certificates/{id}` | Certificaattypen met gekoppelde vaardigheden beheren. |
+| GET | `/certificates/import/categories` | Beschikbare categorieën voor de CSV-import. |
+| POST | `/certificates/import/preview` | Controleert de gekoppelde rijen en geeft een token voor de te bevestigen import. |
+| POST | `/certificates/import` | Slaat de gecontroleerde import in één transactie op. |
 | GET | `/employee_certificates`, `/employee_certificates/{id}` | Certificaatkoppelingen van alle medewerkers of één medewerker. |
+| POST, PATCH | `/employee_certificates`, `/employee_certificates/{awardId}` | Een behaald bewijs registreren of bijwerken. |
 | GET | `/employee_training`, `/employee_training/{id}` | Trainingen van alle medewerkers of één medewerker. |
 | GET | `/employee_skills`, `/employee_skills/{id}` | Skillkoppelingen van alle medewerkers of één medewerker. |
 | GET | `/employee_files`, `/employee_files/{id}` | Bestandsrecords van alle medewerkers of één medewerker. |
@@ -273,5 +303,5 @@ eigen route naar de PHP-backend nodig.
 
 De demo is bedoeld voor lokaal gebruik met testgegevens. Voor gebruik met
 echte accounts en medewerkersgegevens zijn onder meer serverauthenticatie
-en autorisatie nodig. Medewerkers bewerken of verwijderen, importeren,
-rollen opslaan en certificaten blijvend wijzigen zijn nog niet beschikbaar.
+en autorisatie nodig. Medewerkers bewerken of verwijderen, medewerkers
+importeren en rollen opslaan zijn nog niet beschikbaar.

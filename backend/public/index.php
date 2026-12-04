@@ -10,6 +10,8 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 // # include DB connection file
 require_once __DIR__ . '/../src/config/db.php';
+require_once __DIR__ . '/../src/certificateImport.php';
+require_once __DIR__ . '/../src/certificateRegistry.php';
 
 try {
 
@@ -37,6 +39,21 @@ $requestBody = static function (Request $request) {
 
     $decoded = json_decode((string) $request->getBody(), true);
     return is_array($decoded) ? $decoded : null;
+};
+
+$registryResponse = static function (Response $response, callable $operation, int $status = 200) use ($jsonResponse) {
+    try {
+        return $jsonResponse($response, $operation(new CertificateRegistry((new db())->connect())), $status);
+    } catch (CertificateRegistryException $error) {
+        return $jsonResponse($response, ['message' => $error->getMessage()], $error->getCode());
+    } catch (Throwable $error) {
+        $databaseCode = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
+        if (in_array($databaseCode, [1205, 1213], true)) {
+            return $jsonResponse($response, ['message' => 'De gegevens worden tegelijk gewijzigd. Probeer het opnieuw.'], 409);
+        }
+        error_log((string) $error);
+        return $jsonResponse($response, ['message' => 'De gegevens konden niet worden verwerkt. Probeer het opnieuw.'], 500);
+    }
 };
 
 $getEmployeeSkills = static function (PDO $connection, int $employeeId) {
@@ -105,14 +122,17 @@ $app->get('/job-roles', function (Request $request, Response $response) use ($js
     return $jsonResponse($response, $roles);
 });
 
-$app->get('/skills', function (Request $request, Response $response) use ($jsonResponse) {
-    $skills = (new db())->connect()->query(
-        'SELECT skill_id, name FROM skill ORDER BY name'
-    )->fetchAll(PDO::FETCH_ASSOC);
+$app->get('/skills', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->skills()));
 
-    return $jsonResponse($response, $skills);
-});
+$app->post('/skills', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveSkill($requestBody($request)), 201));
 
+$app->post('/skills/esco', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveSkill($requestBody($request), null, true)));
+
+$app->patch('/skills/{id:\d+}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveSkill($requestBody($request), $args['id'])));
 
 //ENDPOINT FIRST NAME ALL
 // ---------------------------------------------------------------------
@@ -312,70 +332,79 @@ $app->get('/employees/{id:\d+}', function (Request $request, Response $response,
 
 //ENDPOINT ALL CERTIFICATE INFO
 // ---------------------------------------------------------------------
-$app->get('/certificates', function (Request $request, Response $response) {
-    $names = (new db())->connect()
-        ->query('SELECT * FROM certificate_type')
-        ->fetchAll(PDO::FETCH_ASSOC);
-
-    $json = json_encode($names);
-    if ($json === false) {
-        throw new RuntimeException(json_last_error_msg());
+$app->get('/certificates/import/categories', function (Request $request, Response $response) use ($jsonResponse) {
+    try {
+        $import = new CertificateImport((new db())->connect());
+        return $jsonResponse($response, ['categories' => $import->categories()]);
+    } catch (Throwable $error) {
+        error_log((string) $error);
+        return $jsonResponse($response, ['message' => 'De certificaatcategorieën konden niet worden geladen.'], 500);
     }
-
-    $response->getBody()->write($json);
-    return $response;
 });
+
+$certificateImportRequest = static function (Request $request, Response $response, bool $commit) use ($jsonResponse, $requestBody) {
+    try {
+        $import = new CertificateImport((new db())->connect());
+        $result = $commit ? $import->commit($requestBody($request)) : $import->preview($requestBody($request));
+        return $jsonResponse($response, $result);
+    } catch (CertificateImportException $error) {
+        return $jsonResponse($response, ['message' => $error->getMessage()], $error->getCode());
+    } catch (Throwable $error) {
+        $databaseCode = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
+        if ($databaseCode === 1205 || $databaseCode === 1213) {
+            return $jsonResponse($response, [
+                'message' => 'Het certificaatregister wordt tegelijk gewijzigd. Maak een nieuw importvoorbeeld en probeer opnieuw.',
+            ], 409);
+        }
+        error_log((string) $error);
+        $message = $commit ? 'De import is niet opgeslagen. Probeer het opnieuw.' : 'Het importvoorbeeld kon niet worden gemaakt.';
+        return $jsonResponse($response, ['message' => $message], 500);
+    }
+};
+
+$app->post('/certificates/import/preview', function (Request $request, Response $response) use ($certificateImportRequest) {
+    return $certificateImportRequest($request, $response, false);
+});
+
+$app->post('/certificates/import', function (Request $request, Response $response) use ($certificateImportRequest) {
+    return $certificateImportRequest($request, $response, true);
+});
+
+$app->get('/certificates', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->certificates()));
+
+$app->post('/certificates', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveCertificate($requestBody($request)), 201));
+
+$app->patch('/certificates/{id:\d+}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveCertificate($requestBody($request), $args['id'])));
+
+$app->delete('/certificates/{id:\d+}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->deleteCertificate($args['id'])));
 // ---------------------------------------------------------------------
 
 //ENDPOINT CERTIFICATE INFO
 // ---------------------------------------------------------------------
-$app->get('/certificates/{name}', function (Request $request, Response $response, $args) {
-    $query = (new db())->connect()->prepare('SELECT * FROM certificate_type WHERE name = ?');
-    $query->execute([$args['name']]);
-    $names = $query->fetchAll(PDO::FETCH_ASSOC);
-
-    $json = json_encode($names);
-    if ($json === false) {
-        throw new RuntimeException(json_last_error_msg());
-    }
-
-    $response->getBody()->write($json);
-    return $response;
-});
+$app->get('/certificates/{name}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->certificates($args['name'])));
 // ---------------------------------------------------------------------
 
 //ENDPOINT ALL EMPLOYEE CERTIFICATE INFO
 // ---------------------------------------------------------------------
-$app->get('/employee_certificates', function (Request $request, Response $response) {
-    $names = (new db())->connect()
-        ->query('SELECT * FROM employee_certificate')
-        ->fetchAll(PDO::FETCH_ASSOC);
+$app->get('/employee_certificates', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->awards()));
 
-    $json = json_encode($names);
-    if ($json === false) {
-        throw new RuntimeException(json_last_error_msg());
-    }
-
-    $response->getBody()->write($json);
-    return $response;
-});
+$app->post('/employee_certificates', fn (Request $request, Response $response) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveAward($requestBody($request)), 201));
 // ---------------------------------------------------------------------
 
 //ENDPOINT SPECIFIC EMPLOYEE CERTIFICATE INFO
 // ---------------------------------------------------------------------
-$app->get('/employee_certificates/{id:\d+}', function (Request $request, Response $response,$args = []) {
-    $query = (new db())->connect()->prepare('SELECT * FROM employee_certificate WHERE employee_id = ?');
-    $query->execute([$args['id']]);
-    $names = $query->fetchAll(PDO::FETCH_ASSOC);
+$app->get('/employee_certificates/{id:\d+}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->awards($args['id'])));
 
-    $json = json_encode($names);
-    if ($json === false) {
-        throw new RuntimeException(json_last_error_msg());
-    }
-
-    $response->getBody()->write($json);
-    return $response;
-});
+$app->patch('/employee_certificates/{id:\d+}', fn (Request $request, Response $response, array $args) =>
+    $registryResponse($response, fn (CertificateRegistry $registry) => $registry->saveAward($requestBody($request), $args['id'])));
 // ---------------------------------------------------------------------
 
 //ENDPOINT ALL EMPLOYEE TRAINING INFO

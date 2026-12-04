@@ -106,10 +106,10 @@ async function sendJson(method, url, body) {
     body: JSON.stringify(body),
   });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
 
-  if (!response.ok) {
-    throw new Error(data.error || "Er ging iets mis.");
+  if (!response.ok || !data) {
+    throw new Error(data?.message || data?.error || "De wijziging kon niet worden opgeslagen.");
   }
 
   return data;
@@ -176,18 +176,26 @@ function skillFromDatabase(row) {
     category: row.category ?? "",
     escoTitle: row.esco_title ?? "",
     escoUri: row.esco_id ?? "",
+    escoCategoryUri: row.esco_category_uri ?? "",
+    escoCategoryCode: row.esco_category_code ?? "",
   };
 }
 
-// POST: maakt een nieuwe skill aan (Skills-pagina).
-export async function createSkill(name) {
-  const row = await sendJson("POST", `${API_URL}/skills`, { name: name });
+const skillFields = (skill) => ({
+  name: skill.name,
+  category: skill.category,
+  ...(skill.escoUri && { esco_id: skill.escoUri, esco_title: skill.escoTitle || skill.name }),
+  esco_category_uri: skill.escoCategoryUri || null,
+  esco_category_code: skill.escoCategoryCode || null,
+});
+
+export async function createSkill(skill) {
+  const row = await sendJson("POST", `${API_URL}/skills`, skillFields(skill));
   return skillFromDatabase(row);
 }
 
-// PATCH: wijzigt de naam van een skill.
-export async function updateSkill(skillId, name) {
-  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, { name: name });
+export async function updateSkill(skillId, skill) {
+  const row = await sendJson("PATCH", `${API_URL}/skills/${skillId}`, skillFields(skill));
   return skillFromDatabase(row);
 }
 
@@ -233,7 +241,6 @@ export async function removeEmployeeFromRole(employeeDatabaseId, roleId) {
 
 // POST: maakt een skill uit ESCO aan, of geeft de bestaande terug als die
 // er al is (zelfde ESCO-id). De ESCO-naam wordt ook de gewone naam.
-// Let op: deze route moet Alex nog bouwen in de backend.
 export async function createEscoSkill(escoSkill) {
   const row = await sendJson("POST", `${API_URL}/skills/esco`, {
     name: escoSkill.name,

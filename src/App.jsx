@@ -26,7 +26,7 @@ import Register from "./pages/Register";
 import AddEmployee from "./pages/AddEmployee";
 import exampleCertificates from "./data/certificates";
 import exampleEmployees from "./data/employees";
-import { getCertificates } from "./services/certificateService";
+import { deleteCertificateType, getCertificates, saveCertificateAward, saveCertificateType } from "./services/certificateService";
 
 import {
   getEmployees,
@@ -88,15 +88,7 @@ function App() {
 
     const exampleNotice = "Je ziet democertificaten met voorbeeldkoppelingen voor medewerkers en ESCO-vaardigheden.";
     getCertificates()
-      .then((loadedCertificates) => {
-        if (loadedCertificates.length > 0) {
-          setCertificates(loadedCertificates);
-        } else {
-          setCertificates(exampleCertificates);
-          setUsesExampleCertificates(true);
-          setCertificatesNotice(exampleNotice);
-        }
-      })
+      .then(setCertificates)
       .catch(() => {
         setCertificates(exampleCertificates);
         setUsesExampleCertificates(true);
@@ -107,34 +99,29 @@ function App() {
 
   // Skill toevoegen of bewerken (Skills-pagina van Senn), opgeslagen in de database.
   const handleSaveSkill = async (skill) => {
-    try {
-      if (skill.id) {
-        // De categorie staat (nog) niet in de database; we houden hem in de state.
-        const updated = { ...(await updateSkill(skill.id, skill.name)), category: skill.category ?? "" };
-        setSkills((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      } else {
-        const created = { ...(await createSkill(skill.name)), category: skill.category ?? "" };
-        setSkills((current) => [...current, created]);
-      }
-    } catch (error) {
-      setEmployeesError(error.message);
+    if (!skill.id) {
+      const created = await createSkill(skill);
+      setSkills((current) => [...current, created]);
+      return;
     }
+    const updated = await updateSkill(skill.id, skill);
+    setSkills((current) => current.map((item) => item.id === updated.id ? updated : item));
+    setCertificates((current) => current.map((certificate) => certificate.linkedSkills?.length ? {
+      ...certificate,
+      linkedSkills: certificate.linkedSkills.map((linked) => linked.id === String(updated.id) ? { ...updated, id: linked.id } : linked),
+    } : certificate));
   };
 
   // Skill "verwijderen": in de database zetten we hem uit (is_active = false),
   // zodat oude koppelingen met medewerkers en rollen niet kapotgaan.
   const handleDeleteSkill = async (skillId) => {
-    try {
-      await deactivateSkill(skillId);
-      setSkills((current) => current.filter((skill) => skill.id !== skillId));
-      setEmployees((current) => current.map((employee) =>
-        employee.skills?.includes(skillId)
-          ? { ...employee, skills: employee.skills.filter((id) => id !== skillId) }
-          : employee
-      ));
-    } catch (error) {
-      setEmployeesError(error.message);
-    }
+    await deactivateSkill(skillId);
+    setSkills((current) => current.filter((skill) => skill.id !== skillId));
+    setEmployees((current) => current.map((employee) =>
+      employee.skills?.includes(skillId)
+        ? { ...employee, skills: employee.skills.filter((id) => id !== skillId) }
+        : employee
+    ));
   };
 
   // Gegevens van een medewerker opslaan. Rollen blijven zoals ze waren.
@@ -211,17 +198,33 @@ function App() {
     );
   };
 
-  // Certificaten (Senn): nog voorbeelddata, niet in de database.
-  const handleSaveCertificate = (certificate) => {
-    setCertificates((current) =>
-      certificate.id
-        ? current.map((item) => item.id === certificate.id ? certificate : item)
-        : [...current, { ...certificate, id: `certificate-${crypto.randomUUID()}` }]
-    );
+  const handleSaveCertificate = async (certificate) => {
+    const saved = await saveCertificateType(certificate);
+    setCertificates((current) => certificate.id ? current.map((item) => item.id === saved.id
+      ? { ...saved, awards: item.awards, employeeIds: item.employeeIds }
+      : item) : [...current, saved]);
   };
 
-  const handleDeleteCertificate = (certificateId) => {
+  const handleDeleteCertificate = async (certificateId) => {
+    await deleteCertificateType(certificateId);
     setCertificates((current) => current.filter((certificate) => certificate.id !== certificateId));
+  };
+
+  const handleSaveCertificateAward = async (award) => {
+    const saved = await saveCertificateAward(award);
+    setCertificates((current) => current.map((certificate) => {
+      if (certificate.id !== saved.certificateTypeId) return certificate;
+      const awards = (certificate.awards ?? []).filter((item) => item.id !== saved.id);
+      awards.push(saved);
+      const employeeIds = [...new Set(awards.map((item) => item.employeeId))];
+      return { ...certificate, awards, employeeIds };
+    }));
+  };
+
+  const reloadCertificates = async () => {
+    setCertificates(await getCertificates());
+    setUsesExampleCertificates(false);
+    setCertificatesNotice("");
   };
 
 
@@ -386,6 +389,9 @@ function App() {
                 <Employee
                   employees={employees}
                   skills={skills}
+                  certificates={certificates}
+                  certificatesUnavailable={usesExampleCertificates}
+                  onSaveAward={handleSaveCertificateAward}
                   jobRoles={jobRoles}
                   countries={countries}
                   locations={locations}
@@ -439,6 +445,7 @@ function App() {
                 <Skills
                   skills={skills}
                   employees={employees}
+                  certificates={certificates}
                   onSaveSkill={handleSaveSkill}
                   onDeleteSkill={handleDeleteSkill}
                 />
@@ -450,10 +457,13 @@ function App() {
                 <Certificates
                   certificates={certificates}
                   employees={usesExampleCertificates ? exampleEmployees : employees}
+                  skills={skills}
                   isExample={usesExampleCertificates}
                   notice={certificatesNotice}
                   onSaveCertificate={handleSaveCertificate}
                   onDeleteCertificate={handleDeleteCertificate}
+                  onSaveAward={handleSaveCertificateAward}
+                  onImported={reloadCertificates}
                 />
               }
             />

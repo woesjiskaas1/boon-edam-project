@@ -1,0 +1,102 @@
+.skills-dialog.certificate-type-form-dialog {
+  width: min(590px, calc(100% - 32px));
+}
+
+.certificate-card-footer .certificate-card-details:only-child {
+  margin-inline-start: auto;
+}
+
+.certificate-link-field,
+.skill-form-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+
+.certificate-link-field {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.certificate-link-field legend {
+  padding-inline: 5px;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.certificate-link-options {
+  max-height: 150px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.certificate-link-options li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.certificate-link-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  color: var(--color-primary);
+  background: #fff;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.certificate-link-option:hover,
+.certificate-link-option:focus-visible {
+  background: #edf4ef;
+}
+
+.certificate-link-option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.certificate-link-hint {
+  margin: 0;
+  color: #52645b;
+  font-size: 13px;
+}
+
+.certificate-link-error {
+  margin: 0;
+}
+
+.skill-form-fields {
+  gap: 18px;
+  padding: 0;
+  border: 0;
+}
+
+.skill-form-fields:disabled .esco-suggestions {
+  display: none;
+}
+
+.skill-certificates {
+  margin-top: 6px;
+  color: #52645b;
+  font-size: 12px;
+}
+
+.skill-certificates ul {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  color: var(--color-primary);
+  list-style: none;
+}

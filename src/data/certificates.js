@@ -86,5 +86,6 @@ const certificates = [
 ];
 
 export const certificateCategories = ["Organisatie", "Techniek", "Veiligheid"];
+export const certificateKinds = { certificate: "Certificaat", diploma: "Diploma", qualification: "Kwalificatie" };
 
 export default certificates;

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import Button from "../components/atoms/Button";
 import ConfirmDialog from "../components/organisms/ConfirmDialog";
+import EmployeeCertificates from "../components/organisms/EmployeeCertificates";
 import EmployeeDetails from "../components/organisms/EmployeeDetails";
 import EmployeeEditForm from "../components/organisms/EmployeeEditForm";
 import EmployeeRoles from "../components/organisms/EmployeeRoles";
@@ -22,6 +23,9 @@ import "../styles/employee.css";
 function Employee({
   employees,
   skills,
+  certificates = [],
+  certificatesUnavailable = false,
+  onSaveAward,
   jobRoles,
   countries,
   locations,
@@ -218,7 +222,7 @@ function Employee({
       <header className="employees-header">
         <div>
           <h1 id="employee-page-title">Medewerker</h1>
-          <p>Bekijk en bewerk de gegevens, rollen en skills van deze medewerker.</p>
+          <p>Bekijk de gegevens, rollen, skills en behaalde certificaten van deze medewerker.</p>
         </div>
         {editForm === null && (
           <Button variant="secondary" onClick={startEditing}>
@@ -263,6 +267,14 @@ function Employee({
             onAddSkill={addSkill}
           />
         )}
+
+        <EmployeeCertificates
+          key={employee.id}
+          employee={employee}
+          certificates={certificates}
+          unavailable={certificatesUnavailable}
+          onSaveAward={onSaveAward}
+        />
 
         <EmployeeSkills
           skills={employeeSkills}
