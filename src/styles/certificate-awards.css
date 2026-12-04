@@ -1,0 +1,91 @@
+.skills-dialog.certificate-award-dialog {
+  width: min(520px, calc(100% - 32px));
+}
+
+.certificate-award-dialog .skills-form > p {
+  margin: 0;
+}
+
+.certificate-employees-list > .certificate-holder {
+  display: grid;
+  gap: 8px;
+}
+
+.certificate-holder-heading,
+.employee-certificates-header,
+.certificate-holder-record {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.employee-certificates-header {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.employee-certificates-header h2 {
+  margin: 0;
+}
+
+.certificate-award-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 260px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.certificate-award-evidence dt,
+.certificate-award-muted {
+  color: #52665d;
+  font-size: 12px;
+}
+
+.certificate-award-evidence dd,
+.certificate-award-muted {
+  margin: 0;
+}
+
+.certificate-award-history {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.certificate-award-history summary {
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.certificate-award-history .certificate-holder-record {
+  border-top: 1px solid var(--color-border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.employee-certificate-records {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.employee-certificate-records > li {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.employee-certificate-records h3 {
+  color: var(--color-primary);
+  font-size: 16px;
+  margin: 2px 0 8px;
+  overflow-wrap: anywhere;
+}

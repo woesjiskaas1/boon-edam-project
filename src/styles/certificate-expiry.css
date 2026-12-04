@@ -1,0 +1,128 @@
+.certificate-expiry-overview {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.certificate-expiry-header h2,
+.certificate-expiry-group h3 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.certificate-expiry-header p,
+.certificate-expiry-group header p,
+.certificate-expiry-period {
+  margin: 0;
+  color: var(--certificate-secondary-text, #52665d);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.certificate-expiry-header p { margin-top: 5px; }
+
+.certificate-expiry-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(187px, 100%), 1fr));
+  gap: 10px 14px;
+}
+
+.certificate-expiry-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.certificate-expiry-filters select {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.certificate-expiry-period {
+  padding: 8px 12px;
+  border-left: 3px solid #477f68;
+  background: #eef4f0;
+}
+
+.certificate-expiry-group {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.certificate-expiry-group header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px 12px;
+}
+
+.certificate-expiry-group h3 { font-size: 16px; }
+
+.certificate-expiry-overview .certificate-expiry-table {
+  min-width: 360px;
+}
+
+.certificate-expiry-table tbody th {
+  border-bottom: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.certificate-expiry-table tbody tr:last-child th { border-bottom: 0; }
+
+.certificate-expiry-employee-id {
+  display: block;
+  color: var(--certificate-secondary-text, #52665d);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.certificate-expiry-status {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #edf2ef;
+  color: #43594e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.certificate-expiry-status[data-status="valid"] {
+  background: #e7f2eb;
+  color: #20533b;
+}
+
+.certificate-expiry-status[data-status="expiring"] {
+  background: #faefd8;
+  color: #63420e;
+}
+
+.certificate-expiry-status[data-status="expired"] {
+  background: #fce8e7;
+  color: #912018;
+}
+
+.certificate-expiry-status[data-status="no-expiry"] {
+  background: #eaf0f8;
+  color: #284868;
+}

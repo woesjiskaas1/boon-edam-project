@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import Button from "../atoms/Button";
 import Input from "../atoms/Input";
 import Select from "../atoms/Select";
 import CountryLabel from "../molecules/CountryLabel";
@@ -7,11 +8,55 @@ import Pagination from "../molecules/Pagination";
 
 const EMPLOYEES_PER_PAGE = 20;
 
-export default function RoleEmployees({ employees, countries }) {
+// De medewerkers van een rol: toevoegen, zoeken, filteren en weghalen.
+// - employees: de medewerkers MET deze rol
+// - allEmployees: iedereen (om nieuwe medewerkers te zoeken)
+// - onAddEmployee(employee): geeft de medewerker de rol (via App naar de backend)
+// - onRequestRemove(employee): vraagt de pagina om het bevestigingsvenster te openen
+export default function RoleEmployees({
+  roleId,
+  employees,
+  allEmployees,
+  countries,
+  onAddEmployee,
+  onRequestRemove,
+  removeError,
+}) {
   const [search, setSearch] = useState("");
   const [country, setCountry] = useState("");
   const [location, setLocation] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  // Medewerker toevoegen.
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [addingEmployeeId, setAddingEmployeeId] = useState(null);
+  const [addError, setAddError] = useState("");
+
+  // Suggesties: medewerkers die deze rol nog NIET hebben en passen bij de zoekterm.
+  const employeeSearchText = employeeSearch.trim().toLowerCase();
+  const employeeSuggestions =
+    employeeSearchText === ""
+      ? []
+      : allEmployees
+          .filter((employee) => !employee.roleIds?.includes(roleId))
+          .filter(
+            (employee) =>
+              employee.name.toLowerCase().includes(employeeSearchText) ||
+              employee.id.toLowerCase().includes(employeeSearchText)
+          )
+          .slice(0, 8);
+
+  const addEmployee = async (employee) => {
+    setAddingEmployeeId(employee.id);
+    setAddError("");
+    try {
+      await onAddEmployee(employee);
+      setEmployeeSearch("");
+    } catch (error) {
+      setAddError(error.message);
+    } finally {
+      setAddingEmployeeId(null);
+    }
+  };
 
   const countByLocation = new Map();
   for (const employee of employees) {
@@ -38,6 +83,47 @@ export default function RoleEmployees({ employees, countries }) {
   return (
     <section className="role-section" aria-labelledby="role-employees-title">
       <h2 id="role-employees-title">Medewerkers met deze rol ({employees.length})</h2>
+
+      {removeError && <p className="form-error" role="alert">{removeError}</p>}
+
+      {/* Een medewerker deze rol geven: zoeken en op "Toevoegen" klikken. */}
+      <div className="role-add-employee">
+        <Input
+          type="search"
+          className="roles-search"
+          value={employeeSearch}
+          onChange={(event) => setEmployeeSearch(event.target.value)}
+          placeholder="Medewerker toevoegen: zoek op naam of nummer..."
+          aria-label="Zoek een medewerker om deze rol te geven"
+        />
+
+        {employeeSearchText !== "" && (
+          <ul className="role-add-list">
+            {employeeSuggestions.map((employee) => (
+              <li key={employee.id}>
+                <span>
+                  <strong>{employee.name}</strong>{" "}
+                  <span className="roles-muted">
+                    {employee.id} · {employee.country || "Onbekend"}
+                  </span>
+                </span>
+                <Button
+                  variant="secondary"
+                  onClick={() => addEmployee(employee)}
+                  disabled={addingEmployeeId !== null}
+                >
+                  {addingEmployeeId === employee.id ? "Bezig..." : "+ Toevoegen"}
+                </Button>
+              </li>
+            ))}
+            {employeeSuggestions.length === 0 && (
+              <li className="roles-muted">Geen medewerker gevonden zonder deze rol.</li>
+            )}
+          </ul>
+        )}
+
+        {addError && <p className="form-error" role="alert">{addError}</p>}
+      </div>
       {employees.length === 0 ? (
         <p className="roles-muted">Nog geen medewerkers met deze rol.</p>
       ) : (
@@ -93,6 +179,7 @@ export default function RoleEmployees({ employees, countries }) {
                   <th scope="col">Nummer</th>
                   <th scope="col">Land</th>
                   <th scope="col">Vestiging</th>
+                  <th scope="col"><span className="roles-visually-hidden">Acties</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -106,11 +193,16 @@ export default function RoleEmployees({ employees, countries }) {
                     <td>{employee.id}</td>
                     <td><CountryLabel country={employee.country} /></td>
                     <td>{employee.location || "Niet ingevuld"}</td>
+                    <td className="roles-actions">
+                      <Button className="role-remove-button" onClick={() => onRequestRemove(employee)}>
+                        Rol weghalen
+                      </Button>
+                    </td>
                   </tr>
                 ))}
                 {visibleEmployees.length === 0 && (
                   <tr>
-                    <td colSpan="4" className="roles-muted">
+                    <td colSpan="5" className="roles-muted">
                       Geen medewerkers gevonden met dit filter.
                     </td>
                   </tr>

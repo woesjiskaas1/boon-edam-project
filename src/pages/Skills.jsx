@@ -6,7 +6,7 @@ import ConfirmDeleteDialog from "../components/molecules/ConfirmDeleteDialog";
 import suggestedCategories from "../data/skillCategories";
 import "../styles/skills.css";
 
-function Skills({ skills, employees, onSaveSkill, onDeleteSkill }) {
+function Skills({ skills, employees, certificates, onSaveSkill, onDeleteSkill }) {
   const [editor, setEditor] = useState(null);
   const [skillToDelete, setSkillToDelete] = useState(null);
   const [status, setStatus] = useState("");
@@ -59,6 +59,7 @@ function Skills({ skills, employees, onSaveSkill, onDeleteSkill }) {
       <SkillsTable
         skills={visibleSkills}
         allSkills={skills}
+        certificates={certificates}
         employees={employees}
         categories={categories}
         categoryFilter={categoryFilter}

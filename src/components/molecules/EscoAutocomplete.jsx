@@ -5,7 +5,7 @@ import { buildEscoIndex, findEscoSuggestions } from "../../utils/escoMatching";
 
 const EMPTY_OPTIONS = [];
 
-export default function EscoAutocomplete({ kind = "skill", value, selectedItem, existingOptions = EMPTY_OPTIONS, onChange, onSelect, error, ref }) {
+export default function EscoAutocomplete({ kind = "skill", value, selectedItem, existingOptions = EMPTY_OPTIONS, onChange, onSelect, error, ref, selectionOnly = false }) {
   const isCategory = kind === "category";
   const itemLabel = isCategory ? "categorie" : "vaardigheid";
   const listLabel = isCategory ? "ESCO-categorieën" : "ESCO-vaardigheden";
@@ -20,10 +20,11 @@ export default function EscoAutocomplete({ kind = "skill", value, selectedItem, 
   const localIndex = useMemo(() => buildEscoIndex(catalog), [catalog]);
   const remoteIndex = useMemo(() => buildEscoIndex(remote.skills), [remote.skills]);
   const customOptions = useMemo(() => {
+    if (selectionOnly) return EMPTY_OPTIONS;
     const officialNames = new Set(catalog.map((item) => item.name.toLocaleLowerCase("nl")));
     return existingOptions.filter((name) => !officialNames.has(name.toLocaleLowerCase("nl")))
       .map((name) => ({ name, uri: `local:${name}`, isCustom: true }));
-  }, [existingOptions, catalog]);
+  }, [existingOptions, catalog, selectionOnly]);
   const customIndex = useMemo(() => buildEscoIndex(customOptions), [customOptions]);
   const suggestions = useMemo(() => {
     if (isCategory && !value.trim()) {
@@ -96,6 +97,8 @@ export default function EscoAutocomplete({ kind = "skill", value, selectedItem, 
     } else if (event.key === "Enter" && expanded && activeIndex >= 0 && suggestions[activeIndex]) {
       event.preventDefault();
       selectSuggestion(suggestions[activeIndex]);
+    } else if (event.key === "Enter" && selectionOnly) {
+      event.preventDefault();
     } else if (event.key === "Escape" && isOpen) {
       event.preventDefault();
       event.stopPropagation();
@@ -108,23 +111,26 @@ export default function EscoAutocomplete({ kind = "skill", value, selectedItem, 
   };
 
   const remoteStatus = remote.query === value ? remote.status : "idle";
+  const unavailableHint = "ESCO-suggesties zijn niet beschikbaar.";
+  const noMatchHint = `Geen passende ESCO-${itemLabel} gevonden. Probeer een andere term.`;
   let hint = isCategory
     ? "Zoek een ESCO-categorie of kies een eigen categorie. Laat leeg voor Zonder categorie."
     : "Typ minstens 2 letters. Kies een ESCO-suggestie of gebruik je eigen naam.";
+  if (selectionOnly) hint = "Typ minstens 2 letters en kies een suggestie om die te koppelen.";
   if (selectedItem) hint = `Gekoppeld aan de officiële ESCO-${itemLabel}${selectedItem.code ? ` (${selectedItem.code})` : ""}.`;
   else if (isOpen && value.trim().length >= 2) {
-    if (localStatus === "error" && remoteStatus === "error") hint = "ESCO-suggesties zijn niet beschikbaar. Je kunt je eigen naam opslaan.";
+    if (localStatus === "error" && remoteStatus === "error") hint = selectionOnly ? unavailableHint : `${unavailableHint} Je kunt je eigen naam opslaan.`;
     else if (remoteStatus === "error" && localStatus === "ready") hint = "ESCO is tijdelijk niet bereikbaar. Je zoekt in de lokale ESCO-lijst.";
     else if (suggestions.length) hint = `${suggestions.length} suggesties. Kies met de pijltjestoetsen en Enter, of klik op een suggestie.`;
     else if (localStatus === "loading" || remoteStatus === "loading" || remoteStatus === "idle") hint = "ESCO-suggesties zoeken…";
-    else hint = `Geen passende ESCO-${itemLabel} gevonden. Probeer een andere term of sla je eigen naam op.`;
+    else hint = selectionOnly ? noMatchHint : `Geen passende ESCO-${itemLabel} gevonden. Probeer een andere term of sla je eigen naam op.`;
   }
 
   return (
     <div ref={fieldRef} className="esco-skill-field">
       <div className="esco-skill-control">
         <label className="form-field" htmlFor={id}>
-          {isCategory ? "Categorie" : "Naam van de vaardigheid"}
+          {selectionOnly ? "ESCO-vaardigheid zoeken (optioneel)" : isCategory ? "Categorie" : "Naam van de vaardigheid"}
           <Input
             ref={ref}
             id={id}
@@ -140,7 +146,7 @@ export default function EscoAutocomplete({ kind = "skill", value, selectedItem, 
             autoComplete="off"
             spellCheck={false}
             placeholder={isCategory ? "Bijvoorbeeld: communicatie of werken met computers" : "Bijvoorbeeld: JavaScript of onderhoud"}
-            required={!isCategory}
+            required={!isCategory && !selectionOnly}
             onChange={(event) => {
               onChange(event.target.value);
               setActiveIndex(-1);

@@ -6,6 +6,7 @@ import { sortSkills, updateSkillSort } from "../../utils/skillSorting";
 export default function SkillsTable({
   skills,
   allSkills,
+  certificates,
   employees = [],
   categories,
   categoryFilter,
@@ -22,6 +23,14 @@ export default function SkillsTable({
     employees.filter((employee) => employee.skills?.includes(skill.id)).length,
   ]));
   const sortedSkills = sortSkills(skills, employeeCounts, sorts);
+  const certificatesBySkill = new Map();
+  for (const certificate of [...(certificates ?? [])].sort((first, second) => first.name.localeCompare(second.name, "nl"))) {
+    const skillIds = new Set((certificate.linkedSkills ?? []).map(({ id }) => String(id)));
+    for (const id of skillIds) {
+      if (!certificatesBySkill.has(id)) certificatesBySkill.set(id, []);
+      certificatesBySkill.get(id).push(certificate);
+    }
+  }
   const nameSort = sorts.find((sort) => sort.column === "name");
   const employeeSort = sorts.find((sort) => sort.column === "employees");
 
@@ -45,6 +54,7 @@ export default function SkillsTable({
         <table className="employees-table skills-table">
           <caption className="skills-visually-hidden">
             {collectionLabel} met categorie en het aantal gekoppelde medewerkers.
+            {certificates && " Per vaardigheid staan de gekoppelde certificaten, diploma’s en kwalificaties vermeld."}
             Klik op {nameLabel} of Medewerkers om de richting te wisselen en die kolom voorrang te geven.
             De andere sortering blijft actief bij gelijke waarden.
           </caption>
@@ -100,28 +110,45 @@ export default function SkillsTable({
             </tr>
           </thead>
           <tbody>
-            {sortedSkills.map((skill) => (
-              <tr key={skill.id}>
-                <th scope="row">{skill.name}</th>
-                <td>
-                  <span className={`skill-category${skill.category?.trim() ? "" : " skill-category-empty"}`}>
-                    {skill.category?.trim() || "Zonder categorie"}
-                  </span>
-                </td>
-                <td className="skills-number">
-                  {employeeCounts.get(skill.id)}
-                </td>
-                <td className="skills-actions">
-                  <Button
-                    className="skill-edit-button"
-                    onClick={() => onEdit(skill)}
-                    aria-label={`${skill.name} bewerken`}
-                  >
-                    Bewerken
-                  </Button>
-                </td>
-              </tr>
-            ))}
+            {sortedSkills.map((skill) => {
+              const linkedCertificates = certificatesBySkill.get(String(skill.id));
+              return (
+                <tr key={skill.id}>
+                  <th scope="row">
+                    {skill.name}{certificates && skill.escoUri && <> <span className="esco-tag">ESCO</span></>}
+                    {certificates && (
+                      <div className="skill-certificates">
+                        {linkedCertificates?.length ? (
+                          <>
+                            <span>Gekoppelde certificaten en diploma’s</span>
+                            <ul aria-label={`Certificaten, diploma’s en kwalificaties bij ${skill.name}`}>
+                              {linkedCertificates.map((certificate) => <li key={certificate.id}>{certificate.name}</li>)}
+                            </ul>
+                          </>
+                        ) : "Geen certificaten gekoppeld"}
+                      </div>
+                    )}
+                  </th>
+                  <td>
+                    <span className={`skill-category${skill.category?.trim() ? "" : " skill-category-empty"}`}>
+                      {skill.category?.trim() || "Zonder categorie"}
+                    </span>
+                  </td>
+                  <td className="skills-number">
+                    {employeeCounts.get(skill.id)}
+                  </td>
+                  <td className="skills-actions">
+                    <Button
+                      className="skill-edit-button"
+                      onClick={() => onEdit(skill)}
+                      aria-label={`${skill.name} bewerken`}
+                    >
+                      Bewerken
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
             {skills.length === 0 && (
               <tr>
                 <td colSpan="4" className="skills-empty">

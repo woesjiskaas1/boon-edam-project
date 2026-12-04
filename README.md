@@ -112,12 +112,11 @@ omschrijving en sorteer op naam of medewerkeraantal. Open een rol voor de
 omschrijving, standaardskills en gekoppelde medewerkers. De medewerkerslijst
 is doorzoekbaar op naam en nummer en heeft filters voor land en vestiging.
 
-Via **Rol toevoegen** kun je naam, omschrijving en standaardskills invullen;
-de rol en skillkoppelingen worden in MySQL opgeslagen.
+Via **Rol toevoegen** kun je naam, omschrijving en standaardskills invullen.
 Met **Zoek in ESCO** kan een Nederlands beroepsprofiel die velden vooraf
 invullen, inclusief essentiële vaardigheden. Dit gebruikt de online ESCO-API.
-Het formulier is al aangesloten op de API. Een rol die uit ESCO is gekozen,
-bewaart ook de ESCO-identificatie en code.
+Het formulier is al beschikbaar. Opslaan van nieuwe rollen moet nog worden
+aangesloten.
 
 ### Skills en ESCO
 
@@ -133,23 +132,49 @@ voer zelf een naam in. De lokale lijsten bieden dezelfde zoekmogelijkheid
 bij verbindingsproblemen. Zie de [ESCO-API](https://esco.ec.europa.eu/en/use-esco/use-esco-services-api/esco-web-service-api),
 de [skillcatalogus](public/data/esco-skills.json) en de [categorielijst](public/data/esco-categories.json).
 
-Skills toevoegen en bewerken wordt opgeslagen in MySQL, inclusief categorie
-en ESCO-identificatie. Verwijderen deactiveert een skill zodat bestaande
-koppelingen behouden blijven. De backend kan skills ook aan medewerkers en
-rollen koppelen.
+De skillcatalogus bewaart eigen skills, categorieën en ESCO-referenties in de
+database. Bij een skill staan de gekoppelde certificaattypen, diploma’s en
+kwalificaties.
 
 ### Certificaten
 
 Open **Certificaten** om certificaattypen te bekijken, te filteren op
 categorie en te sorteren op naam of het aantal unieke gekoppelde medewerkers.
-Het overzicht leest de typen en koppelingen via de API. Bij ontbrekende
-gegevens toont het fictieve voorbeelden.
+Het overzicht leest typen en behaalde registraties via de API. Bij een
+verbindingsfout kun je fictieve voorbeelden bekijken of opnieuw ophalen.
 
-In de kaartweergave opent de naam een detailvenster.
-Voor herkende certificaten bevat het venster uitleg en bronlinks. Het aantal
-medewerkers opent de lijst met koppelingen. Toevoegen, bewerken en verwijderen
-werkt binnen de sessie. Bij verversen laadt het portaal de begingegevens
-opnieuw.
+Bij het aanmaken of bewerken kies je een certificaat, diploma of kwalificatie
+en koppel je bestaande skills, eventueel met een ESCO-bron. Via het
+medewerkersaantal of de medewerkerpagina registreer je het behaalde bewijs
+met de bekende uitgiftedatum, de eventuele vervaldatum en optioneel de
+uitgevende instantie of referentie. **Onbekend** betekent dat de vervaldatum
+ontbreekt. **Geen vervaldatum** is een expliciete keuze. Een type met behaalde
+registraties wordt beschermd tegen verwijderen.
+
+**Vervaloverzicht** gebruikt standaard drie kalendermaanden vanaf vandaag
+in de tijdzone Europe/Amsterdam. De einddatum valt binnen de periode. Een
+bewijs verloopt pas na de opgegeven vervaldatum. Per type telt iedere
+medewerker eenmaal mee. Een bewijs zonder vervaldatum of, anders, het geldige
+bewijs met de verste vervaldatum telt mee voor de planning. Zonder geldig
+bewijs geldt de meest recente registratie. Eerdere bewijzen blijven per
+medewerker beschikbaar. Gebruik de filters voor type, periode en status en
+de vervaldatumsortering om een trainingsgroep samen te stellen.
+
+Via **Certificaten importeren** kies of sleep je een UTF-8-CSV met komma’s of
+puntkomma’s. Gebruik het downloadbare voorbeeld voor de kolommen **Naam**
+(verplicht), **Omschrijving**, **Categorie**, **Geldigheid (maanden)** en
+**Actief**. Een bestand mag maximaal 500 gegevensrijen bevatten en 2 MiB groot zijn.
+Controleer de kolomkoppelingen, kies bij onbekende categorieën een bestaande
+categorie of **Zonder categorie** en bekijk de acties en fouten per rij.
+
+De import gebruikt de unieke naam van het certificaattype. Bestaande typen
+worden standaard overgeslagen. Als je bewust voor bijwerken kiest, worden
+alleen de gekoppelde velden bijgewerkt. Een lege cel maakt een gekoppelde
+omschrijving, categorie of geldigheid leeg. Een lege cel bij **Actief**
+behoudt de bestaande waarde of krijgt bij een nieuw type de standaard
+**actief**. Herhaalde namen binnen het bestand worden overgeslagen.
+Na bevestiging schrijft de API de volledige import in één transactie naar
+de database. Geïmporteerde typen blijven na verversen beschikbaar.
 
 ## Routes
 
@@ -163,7 +188,7 @@ opnieuw.
 | `/medewerkers/importeren` | Voorbereide pagina voor CSV- of Excel-import. Importeren is nog niet beschikbaar. |
 | `/medewerkers/:employeeId` | Detailpagina op basis van het zichtbare medewerkersnummer. |
 | `/rollen` | Doorzoekbare en sorteerbare catalogus van medewerkersrollen. |
-| `/rollen/nieuw` | Formulier met skillkeuze en ESCO-beroepszoeker; opslag via de API. |
+| `/rollen/nieuw` | Formulier met skillkeuze en ESCO-beroepszoeker. Opslag volgt nog. |
 | `/rollen/:roleId` | Rol, standaardskills, statistieken en filterbare medewerkerslijst. |
 | `/skills` | Skilloverzicht met categoriefilter, sortering en ESCO-suggesties. |
 | `/certificaten` | Certificaattypen en aantallen gekoppelde medewerkers. |
@@ -185,125 +210,25 @@ medewerkersnummer `employee_number`. Zie [index.php](backend/public/index.php).
 | --- | --- | --- |
 | GET | `/`, `/name/{userInput}` | JSON-testantwoorden. |
 | GET | `/first-names` | Voornamen van medewerkers. |
-| GET | `/employees`, `/employees/{id}` | Alle medewerkers of één medewerker op database-ID. |
+| GET | `/employees`, `/employees/{id}` | Alle medewerkers of de medewerker met dit database-ID. |
 | POST | `/employees` | Een medewerker aanmaken. |
-| GET | `/employee-job-roles`, `/employee-skills` | Koppelingen tussen medewerkers en rollen of skills. |
-| GET | `/job-roles` | Actieve functies met ESCO-velden en standaardskills. |
-| POST | `/job-roles` | Een functie met standaardskills aanmaken. |
-| PATCH | `/job-roles/{id}` | De Boon Edam-naam van een functie wijzigen. |
-| PUT | `/job-roles/{id}/skills` | De volledige lijst standaardskills vervangen. |
+| GET | `/employee-job-roles` | Koppelingen tussen medewerkers en rollen. |
+| GET | `/job-roles` | Rolcatalogus met standaardskills. |
 | POST | `/employees/{id}/job-roles` | Een rol koppelen en de standaardskills aan de medewerker toevoegen. |
-| DELETE | `/employees/{id}/job-roles/{roleId}` | Een functie van een medewerker ontkoppelen. |
-| GET | `/skills` | Actieve skills, inclusief categorie en ESCO-velden. |
-| POST | `/skills`, `/skills/esco` | Een gewone skill of ESCO-skill aanmaken. |
-| PATCH | `/skills/{id}` | Een skill bewerken of deactiveren. |
+| GET | `/skills` | Skillcatalogus. |
+| POST, PATCH | `/skills`, `/skills/{id}` | Eigen of ESCO-skill aanmaken en bewerken. |
 | POST | `/employees/{id}/skills` | Een bestaande skill aan een medewerker koppelen. |
 | DELETE | `/employees/{id}/skills/{skillId}` | Een skillkoppeling bij een medewerker verwijderen. |
 | GET | `/certificates`, `/certificates/{name}` | Certificaattypen, eventueel gezocht op naam. |
-| POST | `/certificates` | Een certificaattype aanmaken. |
-| PATCH | `/certificates/{id}` | Een certificaattype bewerken. |
-| GET, POST | `/countries`, `/locations` | Landen en vestigingen opvragen en toevoegen. |
-| DELETE | `/countries/{id}`, `/locations/{id}` | Een land of vestiging verwijderen. |
+| POST, PATCH, DELETE | `/certificates`, `/certificates/{id}` | Certificaattypen met gekoppelde vaardigheden beheren. |
+| GET | `/certificates/import/categories` | Beschikbare categorieën voor de CSV-import. |
+| POST | `/certificates/import/preview` | Controleert de gekoppelde rijen en geeft een token voor de te bevestigen import. |
+| POST | `/certificates/import` | Slaat de gecontroleerde import in één transactie op. |
 | GET | `/employee_certificates`, `/employee_certificates/{id}` | Certificaatkoppelingen van alle medewerkers of één medewerker. |
+| POST, PATCH | `/employee_certificates`, `/employee_certificates/{awardId}` | Een behaald bewijs registreren of bijwerken. |
 | GET | `/employee_training`, `/employee_training/{id}` | Trainingen van alle medewerkers of één medewerker. |
 | GET | `/employee_skills`, `/employee_skills/{id}` | Skillkoppelingen van alle medewerkers of één medewerker. |
 | GET | `/employee_files`, `/employee_files/{id}` | Bestandsrecords van alle medewerkers of één medewerker. |
-
-Het formulier controleert verplichte velden, het e-mailformaat en of de
-geboortedatum in de toekomst ligt. Skills zijn optioneel. **Annuleren** keert
-terug naar het overzicht zonder de medewerker toe te voegen.
-
-### Skills beheren
-
-Skills worden uit de database geladen. Als de API leeg of niet beschikbaar is,
-toont de app voorbeeldskills; deze voorbeelden worden niet naar de database
-geschreven.
-
-Open **Skills** voor de beheertabel met vaardigheid, categorie en het aantal
-gekoppelde medewerkers. Gebruik **Skill toevoegen** of **Bewerken** om de naam
-en categorie vast te leggen. Kies een suggestie of typ zelf een nieuwe
-categorie. Skills zonder indeling tonen **Zonder categorie**. Klik op
-**Categorieën** in de tabelkop om de filterkeuzes te openen. Na het kiezen
-sluit de lijst en toont de tabel de gekozen categorie. **Alle categorieën**
-toont alles weer. Escape, het kruisje of buiten de lijst klikken sluit het
-filter zonder de selectie te veranderen. De actieve categorie staat onder
-de tabel en een markering in de tabelkop geeft aan dat er een filter actief is.
-Klik op **Vaardigheid** om tussen A–Z en Z–A te wisselen, of op **Medewerkers**
-om op het aantal gekoppelde medewerkers te sorteren, van laag naar hoog of
-andersom. Een pijltje toont de richting. Beide sorteringen blijven actief:
-de laatst aangeklikte kolom krijgt voorrang, bij gelijke waarden wordt de
-andere sortering gebruikt met de eerder gekozen richting. De cijfers 1 en 2
-en de uitleg onder de tabel tonen deze volgorde. Sorteren werkt ook binnen
-het categoriefilter.
-Bij toevoegen binnen een categoriefilter wordt die categorie alvast
-ingevuld. Skillnamen, categorieën en ESCO-identificaties worden in de database
-bewaard. Lege en dubbele skillnamen worden
-De knop **Verwijderen**
-staat in de pop-up van **Bewerken** en opent een bevestigingsvenster. Pas na
-**Ja, verwijderen** wordt de skill gedeactiveerd. Bestaande databasekoppelingen
-blijven behouden, maar de skill is niet meer beschikbaar voor nieuwe keuzes.
-**Annuleren** of Escape in de bevestiging keert terug naar het bewerkformulier
-en behoudt de ingevulde naam. Verwijderde skills worden niet meer
-automatisch aangevinkt bij het kiezen van een functie.
-Wijzigingen zijn direct beschikbaar in het medewerkersformulier en op de
-detailpagina. Standaard skills van een rol worden bij het toevoegen van een
-medewerker voorgeselecteerd en kunnen daarna worden aangepast.
-
-### ESCO-autocomplete en autocorrect
-
-Bij **Skill toevoegen** en **Bewerken** verschijnen na twee letters suggesties
-uit de officiële ESCO-classificatie. Klik op een suggestie of kies met ↑/↓ en
-Enter. De naam wordt vervangen door het officiële Nederlandse label en de
-ESCO-URI wordt bij de skill bewaard als `escoUri`. Escape sluit eerst de
-suggestielijst. Zelf een naam invoeren blijft mogelijk; na verder typen vervalt
-een eerder gekozen ESCO-koppeling. Dubbele namen en dubbele ESCO-koppelingen
-worden tegengehouden.
-
-De app gebruikt de openbare
-[ESCO-API](https://esco.ec.europa.eu/en/use-esco/use-esco-services-api/esco-web-service-api)
-(`suggest2`, versie `v1.2.0`, taal `nl`) zonder API-sleutel. Verzoeken starten
-300 ms na het typen, worden afgebroken bij nieuwe invoer en hebben een timeout
-van vier seconden. Alleen de ingevoerde zoekterm gaat naar ESCO.
-
-Daarnaast bevat [public/data/esco-skills.json](public/data/esco-skills.json)
-alle **13.939 skills** uit die API-versie, met officiële URI's en Nederlandse
-en Engelse labels. Waar een Nederlandse vertaling ontbreekt, wordt het officiële
-Engelse label gebruikt. De lokale lijst wordt pas geladen wanneer je het
-skillformulier opent, en daarna binnen de sessie hergebruikt. Het zoeken herkent
-ook Engelse namen, ontbrekende letters en omgewisselde letters, bijvoorbeeld
-`javscript` → `JavaScript` en `project managment` → `projectbeheer`.
-De lijst blijft werken wanneer de ESCO-API niet bereikbaar is. Voor dit onderdeel
-hoeft de PHP-backend niet te draaien.
-
-Het veld **Categorie** gebruikt dezelfde autocomplete en typefoutcorrectie.
-[public/data/esco-categories.json](public/data/esco-categories.json) bevat alle
-**640 officiële categoriegroepen** van de ESCO-hiërarchie, met Nederlandse en
-Engelse labels, codes en bovenliggende groepen. In de lijst staat bijvoorbeeld
-`werken met computers` met code `S5`. Je kunt ook op een code zoeken. Een gekozen
-ESCO-categorie wordt bewaard als `category`, `escoCategoryUri` en
-`escoCategoryCode`. Bij verder typen wordt die koppeling verwijderd.
-
-De categorieën komen via de API uitsluitend uit het officiële concept scheme
-`skills-hierarchy`. Bij verbindingsproblemen werkt de aparte lokale categorielijst
-door. Bestaande eigen categorieën zijn herkenbaar aan **Eigen categorie**; een
-exacte eigen naam blijft beschikbaar. Leeglaten betekent **Zonder categorie**.
-Het kiezen van een skill bepaalt de categorie niet automatisch.
-
-Ververs beide JSON-exports met:
-
-```bash
-npm run esco:sync
-```
-
-Voor alleen de categorieën: `npm run esco:sync -- categories`.
-Voor alleen de skills: `npm run esco:sync -- skills`.
-
-Hiervoor is internet nodig. Het script controleert volledigheid en unieke URI's
-voordat het het bestaande bestand vervangt. Herkomst, versie en ophaaldatum staan
-in het JSON-bestand. De koppeling blijft, net als de overige skillwijzigingen,
-binnen de huidige sessie bewaard.
-
-## Pagina's en routes
 
 ## Toegangsrollen
 
@@ -376,42 +301,7 @@ Voor hosting van de build moet de webserver onbekende paginapaden naar
 `index.html` sturen voor React Router. Verzoeken naar `/api/` hebben hun
 eigen route naar de PHP-backend nodig.
 
-Voor het bekijken van de productiebuild:
-
-```bash
-npm run build
-npm run preview
-```
-
-De preview is standaard beschikbaar op [localhost:4173](http://localhost:4173).
-Gebruik bij een andere poort de URL uit de terminal. Bij hosting moet de
-webserver onbekende paginapaden terugsturen naar `index.html`, zodat routes
-zoals `/medewerkers/EMP001` ook rechtstreeks geopend kunnen worden.
-De `/api`-proxy is een ontwikkelinstelling. Voor een gepubliceerde versie moet
-de koppeling tussen de frontend en PHP-backend apart worden ingericht.
-
-Voer `npm test` uit voor de automatische controles op sortering en ESCO-zoeken.
-Controleer na functionele wijzigingen ook handmatig het inloggen, registreren,
-toevoegen van een medewerker, de detailpagina en de navigatie op een smal scherm.
-
-## Huidige beperkingen en vervolgstappen
-
-- **Opslag en sessie:** medewerkers, rollen en skills worden in MySQL bewaard.
-  Loginstatus, accounts en uitnodigingen blijven frontendvoorbeeldgegevens;
-  verversen logt de gebruiker uit en herstelt die voorbeeldgegevens.
-- **Authenticatie:** de frontenddemo vergelijkt wachtwoorden in de frontend en bevat
-  leesbare voorbeeldwachtwoorden. Voor echt gebruik zijn een backend en veilige
-  account- en sessieafhandeling nodig.
-- **Rechten:** volledige autorisatie en een werkende rangorde tussen
-  toegangsrollen moeten nog worden uitgewerkt.
-- **Gebruikersbeheer:** uitnodigen en toegangsrollen wijzigen zijn nog niet
-  gekoppeld aan acties of opslag.
-- **Medewerkersbeheer:** medewerkers bekijken en toevoegen werken;
-  bestaande medewerkers bewerken en verwijderen zijn nog niet beschikbaar.
-  De API heeft nog geen authenticatie of autorisatie.
-- **Functies en skills:** rollen, skills, skillcategorieën en rol-skillkoppelingen
-  worden in MySQL opgeslagen. De beschikbare beheer-API's staan hierboven.
-- **Certificaten:** certificaatgegevens kunnen in de huidige sessie worden
-  aangepast, maar wijzigingen worden nog niet blijvend opgeslagen.
-- **Profiel:** de profielpagina gebruikt vaste voorbeeldgegevens en is nog
-  niet gekoppeld aan de ingelogde gebruiker.
+De demo is bedoeld voor lokaal gebruik met testgegevens. Voor gebruik met
+echte accounts en medewerkersgegevens zijn onder meer serverauthenticatie
+en autorisatie nodig. Medewerkers bewerken of verwijderen, medewerkers
+importeren en rollen opslaan zijn nog niet beschikbaar.

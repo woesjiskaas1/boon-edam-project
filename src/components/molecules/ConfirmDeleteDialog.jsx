@@ -5,8 +5,8 @@ export default function ConfirmDeleteDialog({ title, description, onConfirm, onC
   const dialogRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
-  const [error, setError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal();
@@ -17,9 +17,9 @@ export default function ConfirmDeleteDialog({ title, description, onConfirm, onC
     setError("");
     try {
       await onConfirm();
-      dialogRef.current.close();
-    } catch (deleteError) {
-      setError(deleteError.message);
+      dialogRef.current?.close();
+    } catch (failure) {
+      setError(failure.message);
     } finally {
       setIsDeleting(false);
     }
@@ -33,6 +33,7 @@ export default function ConfirmDeleteDialog({ title, description, onConfirm, onC
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onClose={onClose}
+      onCancel={(event) => { if (isDeleting) event.preventDefault(); }}
     >
       <h2 id={titleId}>{title}</h2>
       <p id={descriptionId} className="skills-dialog-description">
@@ -40,11 +41,11 @@ export default function ConfirmDeleteDialog({ title, description, onConfirm, onC
       </p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="skills-dialog-actions">
-        <Button variant="secondary" onClick={() => dialogRef.current.close()} disabled={isDeleting}>
+        <Button variant="secondary" disabled={isDeleting} onClick={() => dialogRef.current.close()}>
           Annuleren
         </Button>
-        <Button variant="primary" className="skills-confirm-delete" onClick={handleConfirm} disabled={isDeleting}>
-          {isDeleting ? "Bezig met verwijderen..." : "Ja, verwijderen"}
+        <Button variant="primary" className="skills-confirm-delete" disabled={isDeleting} onClick={handleConfirm}>
+          {isDeleting ? "Verwijderen…" : "Ja, verwijderen"}
         </Button>
       </div>
     </dialog>

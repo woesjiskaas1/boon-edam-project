@@ -11,8 +11,10 @@ class db {
 
   public function connect() {
     $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
+    $host = getenv('BOON_EDAM_DB_HOST') ?: $this->dbhost;
+    $port = getenv('BOON_EDAM_DB_PORT') ?: '3306';
     $server = new PDO(
-      "mysql:host=$this->dbhost;charset=utf8mb4",
+      "mysql:host=$host;port=$port;charset=utf8mb4",
       $this->dbuser,
       $this->dbpass,
       $options
@@ -21,7 +23,7 @@ class db {
     $server->exec("CREATE DATABASE IF NOT EXISTS `$database`");
 
     $dbConn = new PDO(
-      "mysql:host=$this->dbhost;dbname=$this->dbname;charset=utf8mb4",
+      "mysql:host=$host;port=$port;dbname=$this->dbname;charset=utf8mb4",
       $this->dbuser,
       $this->dbpass,
       $options
@@ -42,6 +44,23 @@ class db {
 
       $dbConn->exec($statement);
     }
+
+    $this->addMissingColumns($dbConn, 'certificate_type', [
+      'category' => 'VARCHAR(255) NULL',
+      'kind' => "ENUM('certificate', 'diploma', 'qualification') NOT NULL DEFAULT 'certificate'",
+    ]);
+    $this->addMissingColumns($dbConn, 'employee_certificate', [
+      'has_no_expiry' => 'BOOLEAN NOT NULL DEFAULT FALSE',
+      'issuer' => 'VARCHAR(255) NULL',
+    ]);
+    $this->addMissingColumns($dbConn, 'skill', [
+      'category' => 'VARCHAR(255) NULL',
+      'esco_id' => 'VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL UNIQUE',
+      'esco_title' => 'VARCHAR(255) NULL',
+      'esco_category_uri' => 'VARCHAR(255) NULL',
+      'esco_category_code' => 'VARCHAR(50) NULL',
+      'is_active' => 'BOOLEAN NOT NULL DEFAULT TRUE',
+    ]);
 
     $employeeColumns = $dbConn->query('SHOW COLUMNS FROM employee')->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array('adress', $employeeColumns, true)) {
@@ -127,5 +146,19 @@ class db {
     }
 
     return $dbConn;
+  }
+
+  private function addMissingColumns(PDO $connection, string $table, array $definitions): void {
+    $existing = $connection->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
+    foreach (array_diff_key($definitions, array_fill_keys($existing, true)) as $column => $definition) {
+      try {
+        $connection->exec("ALTER TABLE $table ADD $column $definition");
+      } catch (PDOException $error) {
+        // A concurrent request may finish the same migration after SHOW COLUMNS.
+        if ((int) ($error->errorInfo[1] ?? 0) !== 1060) {
+          throw $error;
+        }
+      }
+    }
   }
 }

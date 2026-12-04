@@ -1,18 +1,27 @@
 import { useEffect, useId, useRef } from "react";
 import Button from "../atoms/Button";
+import { certificateKinds } from "../../data/certificates";
 import { getCertificateDetails } from "../../utils/certificateDetails";
 
-export default function CertificateDetailsDialog({ certificate, onClose }) {
+export default function CertificateDetailsDialog({ certificate, onShowEmployees, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
   const topicsId = useId();
+  const skillsId = useId();
   const sourcesId = useId();
   const details = getCertificateDetails(certificate);
+  const employeeCount = certificate.employeeIds.length;
+  const skills = certificate.linkedSkills?.length ? certificate.linkedSkills :
+    (certificate.escoSkills ?? []).map(({ name, uri }) => ({ id: uri, name, escoUri: uri }));
   const information = [
+    { label: "Soort", value: certificateKinds[certificate.kind] ?? certificateKinds.certificate },
     { label: "Doelgroep", value: details.audience },
     { label: "Bewijs en erkenning", value: details.recognition },
-    { label: "Geldigheid", value: details.validity },
+    { label: "Geldigheidsinformatie voor dit type", value: certificate.validityMonths == null
+      ? details.validity
+      : `${certificate.validityMonths} ${certificate.validityMonths === 1 ? "maand" : "maanden"}` },
+    { label: "Status van dit type", value: certificate.isActive == null ? "" : certificate.isActive ? "Actief" : "Inactief" },
   ].filter(({ value }) => value);
 
   useEffect(() => {
@@ -38,7 +47,23 @@ export default function CertificateDetailsDialog({ certificate, onClose }) {
         </Button>
       </header>
 
-      <p id={descriptionId} className="certificate-details-summary">{details.summary}</p>
+      <p id={descriptionId} className="certificate-details-summary">{certificate.description?.trim() || details.summary}</p>
+
+      <section className="certificate-details-section" aria-labelledby={skillsId}>
+        <h3 id={skillsId}>Gekoppelde vaardigheden / skills</h3>
+        {skills.length > 0 ? (
+          <ul>
+            {skills.map(({ id, name, escoUri, escoTitle }) => (
+              <li key={id}>
+                {name}
+                {/^https?:\/\/data\.europa\.eu\/esco\/skill\/[0-9a-f-]+$/i.test(escoUri ?? "") && (
+                  <> · <a href={escoUri} target="_blank" rel="noreferrer" aria-label={`${escoTitle || name} in ESCO`}>ESCO</a></>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="certificate-link-hint">Geen vaardigheden gekoppeld.</p>}
+      </section>
 
       {information.length > 0 && (
         <dl className="certificate-details-info">
@@ -82,6 +107,13 @@ export default function CertificateDetailsDialog({ certificate, onClose }) {
       )}
 
       <div className="skills-dialog-actions">
+        <Button
+          variant="secondary"
+          aria-haspopup="dialog"
+          onClick={() => onShowEmployees(certificate)}
+        >
+          {employeeCount} {employeeCount === 1 ? "medewerker" : "medewerkers"}
+        </Button>
         <Button variant="secondary" onClick={() => dialogRef.current.close()}>Sluiten</Button>
       </div>
     </dialog>

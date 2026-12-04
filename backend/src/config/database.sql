@@ -11,15 +11,19 @@ CREATE TABLE IF NOT EXISTS employee (
     country VARCHAR(100),
     location VARCHAR(100),
     department VARCHAR(100),
-    employment_status VARCHAR(50)
+    employment_status VARCHAR(50),
+    hire_date DATE,
+    adress VARCHAR(255),
+    phone VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS certificate_type (
     certificate_type_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
+    category VARCHAR(255),
+    kind ENUM('certificate', 'diploma', 'qualification') NOT NULL DEFAULT 'certificate',
     validity_period_months INT,
-    category VARCHAR(150) NULL,
     is_active BOOLEAN DEFAULT TRUE
 );
 
@@ -27,10 +31,20 @@ CREATE TABLE IF NOT EXISTS skill (
     skill_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
-    is_active BOOLEAN DEFAULT TRUE,
-    category VARCHAR(150) NULL,
-    esco_id VARCHAR(255) NULL UNIQUE,
-    esco_title VARCHAR(255) NULL
+    category VARCHAR(255),
+    esco_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    esco_title VARCHAR(255),
+    esco_category_uri VARCHAR(255),
+    esco_category_code VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS certificate_type_skill (
+    certificate_type_id BIGINT UNSIGNED NOT NULL,
+    skill_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (certificate_type_id, skill_id),
+    FOREIGN KEY (certificate_type_id) REFERENCES certificate_type(certificate_type_id) ON DELETE CASCADE,
+    FOREIGN KEY (skill_id) REFERENCES skill(skill_id)
 );
 
 CREATE TABLE IF NOT EXISTS job_role (
@@ -41,19 +55,6 @@ CREATE TABLE IF NOT EXISTS job_role (
     esco_uri VARCHAR(255) NULL UNIQUE,
     esco_code VARCHAR(20) NULL,
     esco_title VARCHAR(255) NULL
-);
-
-CREATE TABLE IF NOT EXISTS country (
-    country_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) UNIQUE NOT NULL,
-    code CHAR(2) NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS location (
-    location_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    country_id BIGINT UNSIGNED NOT NULL,
-    FOREIGN KEY (country_id) REFERENCES country(country_id)
 );
 
 CREATE TABLE IF NOT EXISTS job_role_skill (
@@ -80,6 +81,8 @@ CREATE TABLE IF NOT EXISTS employee_certificate (
     certificate_number VARCHAR(100),
     issue_date DATE,
     expiry_date DATE,
+    has_no_expiry BOOLEAN NOT NULL DEFAULT FALSE,
+    issuer VARCHAR(255),
     status VARCHAR(50),
     notes TEXT,
     UNIQUE (employee_id, certificate_type_id, certificate_number),
@@ -130,30 +133,30 @@ CREATE TABLE IF NOT EXISTS `file` (
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status
+    location, department, employment_status, hire_date, adress, phone
 )
 SELECT 'EMP001', 'John', 'Doe', 'john.doe@example.com', 'USA',
-       'New York', 'Engineering', 'Full-time'
+       'New York', 'Engineering', 'Full-time', '2023-01-15', '123 Main St', '555-1234'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP001'
 );
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status
+    location, department, employment_status, hire_date, adress, phone
 )
 SELECT 'EMP002', 'Jane', 'Smith', 'jane.smith@example.com', 'USA',
-       'Los Angeles', 'Marketing', 'Full-time'
+       'Los Angeles', 'Marketing', 'Full-time', '2023-02-20', '456 Oak Ave', '555-5678'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP002'
 );
 
 INSERT INTO employee (
     employee_number, first_name, last_name, email, country,
-    location, department, employment_status
+    location, department, employment_status, hire_date, adress, phone
 )
 SELECT 'EMP003', 'Bob', 'Johnson', 'bob.johnson@example.com', 'USA',
-       'Chicago', 'Sales', 'Part-time'
+       'Chicago', 'Sales', 'Part-time', '2023-03-10', '789 Pine Rd', '555-9012'
 WHERE NOT EXISTS (
     SELECT 1 FROM employee WHERE employee_number = 'EMP003'
 );

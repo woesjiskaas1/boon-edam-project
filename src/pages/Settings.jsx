@@ -2,7 +2,7 @@ import PortalAccessSettings from "../components/organisms/PortalAccessSettings";
 import accessRoles, { permissions } from "../data/accessRoles";
 import "../styles/settings.css";
 
-export default function Settings({ currentUser, portalUsers }) {
+export default function Settings({ currentUser, portalUsers, onOpenLocations }) {
   return (
     <section className="page">
       <div className="page-header">
@@ -14,6 +14,19 @@ export default function Settings({ currentUser, portalUsers }) {
           </p>
         </div>
       </div>
+
+      <div className="content-card settings-section">
+        <div className="settings-section-header">
+          <div>
+            <h2>Landen en vestigingen</h2>
+            <p>Beheer de landen en vestigingen die je kunt kiezen bij een medewerker.</p>
+          </div>
+          <button type="button" className="secondary-button" onClick={onOpenLocations}>
+            Beheren →
+          </button>
+        </div>
+      </div>
+
       <PortalAccessSettings
         currentUser={currentUser}
         portalUsers={portalUsers}

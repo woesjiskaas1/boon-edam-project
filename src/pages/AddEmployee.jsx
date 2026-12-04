@@ -1,7 +1,7 @@
 import EmployeeForm from "../components/organisms/EmployeeForm";
-import locations from "../data/locations";
 
-export default function AddEmployee({ employeeRoles, skills, onSave, onCancel }) {
+// Landen en vestigingen komen uit App (Instellingen > Landen en vestigingen).
+export default function AddEmployee({ employeeRoles, skills, countries, locations, onSave, onCancel }) {
   return (
     <section className="add-employee-page">
       <div className="employees-header">
@@ -13,6 +13,7 @@ export default function AddEmployee({ employeeRoles, skills, onSave, onCancel })
       <EmployeeForm
         employeeRoles={employeeRoles}
         skills={skills}
+        countries={countries}
         locations={locations}
         onSave={onSave}
         onCancel={onCancel}

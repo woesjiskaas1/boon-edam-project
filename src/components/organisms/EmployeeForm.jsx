@@ -19,7 +19,7 @@ const emptyForm = {
   skillIds: [],
 };
 
-export default function EmployeeForm({ employeeRoles, skills, locations, onSave, onCancel }) {
+export default function EmployeeForm({ employeeRoles, skills, countries, locations, onSave, onCancel }) {
   const [formData, setFormData] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   // Bezig met opslaan? Dan zetten we de knop uit.
@@ -173,6 +173,7 @@ export default function EmployeeForm({ employeeRoles, skills, locations, onSave,
       <h2 className="form-section-title">Werkplek</h2>
       <div className="form-grid">
         <CountrySelect
+          countries={countries}
           value={formData.country}
           onChange={(country) =>
             setFormData((current) => ({ ...current, country, location: "" }))
