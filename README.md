@@ -4,7 +4,7 @@ HR-portaal voor Boon Edam om medewerkers, rollen, skills en certificaten te
 bekijken. De React-frontend haalt de catalogi en medewerkers op via een
 PHP-API met Slim en MySQL. Nieuwe medewerkers en hun rol- en skillkoppelingen
 worden opgeslagen in MySQL. Inloggen en registreren werken met demoaccounts
-in het geheugen van de frontend.
+in de frontend.
 
 ## Lokaal starten
 
@@ -78,14 +78,14 @@ De volgende demoaccounts gebruiken hetzelfde wachtwoord, `Welkom123`. Zie
 
 Na inloggen opent het dashboard. Het uitklapbare zijmenu bevat de
 hoofdonderdelen. Via het profielmenu kun je naar je profiel of instellingen
-en kun je uitloggen.
+en kun je uitloggen. Bij het verversen van het tabblad blijf je ingelogd op
+dezelfde pagina.
 
-Via **Registreren** kun je een lokaal demoaccount maken met
-`lisa.bakker@boonedam.com` (Bewerker) of `tom.smit@boonedam.com` (Lezer).
-Vul je naam in en kies een wachtwoord van minimaal acht tekens. Je wordt
-automatisch ingelogd en de uitnodiging verdwijnt voor de rest van de sessie.
-Bij verversen word je uitgelogd en vervallen nieuwe accounts. De uitnodigingen
-zijn dan opnieuw beschikbaar. Er wordt geen e-mail gestuurd.
+Via **Registreren** kun je in hetzelfde tabblad een lokaal demoaccount maken
+met een uitgenodigd e-mailadres. Voorbeelden zijn `lisa.bakker@boonedam.com`
+(Bewerker) en `tom.smit@boonedam.com` (Lezer). Vul je naam in en kies een
+wachtwoord van minimaal acht tekens. De registratie gebruikt de toegewezen
+rol, verbruikt de uitnodiging en logt je meteen in.
 
 ### Medewerkers
 
@@ -243,8 +243,12 @@ welke rechten zijn bedoeld. Zie [accessRoles.js](src/data/accessRoles.js).
 | Bewerker | Ja | Ja | Nee |
 | Lezer | Ja | Nee | Nee |
 
-De API dwingt deze rechten nog niet af. De interface toont knoppen voor
-uitnodigen en rolwijzigingen. Die acties moeten nog worden aangesloten.
+In **Instellingen → Portaalgebruikers** kunnen eigenaren en beheerders een
+e-mailadres uitnodigen en de naam, het e-mailadres en de rol van gebruikers
+met een lagere rol wijzigen. Ze kunnen alleen rollen onder hun eigen rol
+toewijzen. Accounts, uitnodigingen en wijzigingen zijn beschikbaar in de
+sessie van het tabblad, ook na verversen. Uitnodigen stuurt geen e-mail.
+De accountdemo draait in de browser. Registreren vereist localhost of HTTPS.
 
 ## Projectstructuur
 

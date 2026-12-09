@@ -3,6 +3,9 @@ import RegisterForm from "../components/organisms/RegisterForm";
 import AuthLayout from "../templates/AuthLayout";
 
 export default function Register({ portalUsers, invitations, onRegister, onShowLogin }) {
+  const demoEmail = ["lisa.bakker@boonedam.com", "tom.smit@boonedam.com"]
+    .find((email) => invitations.some((invitation) => invitation.email === email));
+
   return (
     <AuthLayout
       title="Registreren"
@@ -13,7 +16,7 @@ export default function Register({ portalUsers, invitations, onRegister, onShowL
           <Button variant="link" onClick={onShowLogin}>Inloggen</Button>
         </>
       )}
-      demo="Demo-uitnodiging: lisa.bakker@boonedam.com"
+      demo={demoEmail && `Demo-uitnodiging: ${demoEmail}`}
     >
       <RegisterForm portalUsers={portalUsers} invitations={invitations} onRegister={onRegister} />
     </AuthLayout>

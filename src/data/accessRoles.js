@@ -14,24 +14,28 @@ const accessRoles = [
   {
     id: "owner",
     name: "Eigenaar",
+    rank: 4,
     description: "Eigenaar van het portaal. Kan alles en kan niet verwijderd worden.",
     rights: { view: true, edit: true, settings: true },
   },
   {
     id: "admin",
     name: "Beheerder",
+    rank: 3,
     description: "Kan alles, ook de instellingen en wie toegang heeft.",
     rights: { view: true, edit: true, settings: true },
   },
   {
     id: "editor",
     name: "Bewerker",
+    rank: 2,
     description: "Kan medewerkers en rollen toevoegen en aanpassen.",
     rights: { view: true, edit: true, settings: false },
   },
   {
     id: "viewer",
     name: "Lezer",
+    rank: 1,
     description: "Kan alles bekijken, maar niets aanpassen.",
     rights: { view: true, edit: false, settings: false },
   },

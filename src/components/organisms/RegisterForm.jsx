@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Button from "../atoms/Button";
 import FormField from "../molecules/FormField";
+import { minPortalPasswordLength } from "../../services/portalAccounts";
+import { isPortalEmail, normalizePortalEmail } from "../../utils/portalAccess";
 
 const emptyForm = {
   name: "",
@@ -9,11 +11,10 @@ const emptyForm = {
   repeatPassword: "",
 };
 
-const MIN_PASSWORD_LENGTH = 8;
-
 function RegisterForm({ portalUsers, invitations, onRegister }) {
   const [formData, setFormData] = useState(emptyForm);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -27,21 +28,20 @@ function RegisterForm({ portalUsers, invitations, onRegister }) {
   // Controleert alle velden. Een leeg object betekent: alles klopt.
   const validate = () => {
     const newErrors = {};
-    const email = formData.email.trim().toLowerCase();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const email = normalizePortalEmail(formData.email);
 
     const hasAccount = portalUsers.some(
-      (user) => user.email.toLowerCase() === email
+      (user) => normalizePortalEmail(user.email) === email
     );
     const isInvited = invitations.some(
-      (invitation) => invitation.email.toLowerCase() === email
+      (invitation) => normalizePortalEmail(invitation.email) === email
     );
 
     if (formData.name.trim() === "") {
       newErrors.name = "Vul je naam in.";
     }
 
-    if (!emailPattern.test(email)) {
+    if (!isPortalEmail(email)) {
       newErrors.email = "Vul een geldig e-mailadres in.";
     } else if (hasAccount) {
       newErrors.email = "Er is al een account met dit e-mailadres. Log in.";
@@ -49,8 +49,8 @@ function RegisterForm({ portalUsers, invitations, onRegister }) {
       newErrors.email = "Dit e-mailadres is niet uitgenodigd. Vraag een beheerder om een uitnodiging.";
     }
 
-    if (formData.password.length < MIN_PASSWORD_LENGTH) {
-      newErrors.password = `Je wachtwoord moet minstens ${MIN_PASSWORD_LENGTH} tekens hebben.`;
+    if (formData.password.length < minPortalPasswordLength) {
+      newErrors.password = `Je wachtwoord moet minstens ${minPortalPasswordLength} tekens hebben.`;
     }
 
     if (formData.repeatPassword !== formData.password) {
@@ -60,8 +60,9 @@ function RegisterForm({ portalUsers, invitations, onRegister }) {
     return newErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const newErrors = validate();
     setErrors(newErrors);
@@ -71,7 +72,14 @@ function RegisterForm({ portalUsers, invitations, onRegister }) {
       return;
     }
 
-    onRegister(formData);
+    setIsSubmitting(true);
+    try {
+      await onRegister(formData);
+    } catch (failure) {
+      setErrors({ submit: failure.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -111,7 +119,8 @@ function RegisterForm({ portalUsers, invitations, onRegister }) {
         autoComplete="new-password"
         error={errors.repeatPassword}
       />
-      <Button type="submit" variant="primary" className="auth-submit">Account aanmaken</Button>
+      {errors.submit && <p className="auth-error" role="alert">{errors.submit}</p>}
+      <Button type="submit" variant="primary" className="auth-submit" disabled={isSubmitting}>Account aanmaken</Button>
     </form>
   );
 }

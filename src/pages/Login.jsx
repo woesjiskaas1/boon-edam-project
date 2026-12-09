@@ -2,7 +2,7 @@ import Button from "../components/atoms/Button";
 import LoginForm from "../components/organisms/LoginForm";
 import AuthLayout from "../templates/AuthLayout";
 
-export default function Login({ portalUsers, onLogin, onShowRegister }) {
+export default function Login({ onLogin, onShowRegister }) {
   return (
     <AuthLayout
       title="Inloggen"
@@ -13,9 +13,9 @@ export default function Login({ portalUsers, onLogin, onShowRegister }) {
           <Button variant="link" onClick={onShowRegister}>Registreren</Button>
         </>
       )}
-      demo="Demo: jane.doe@boonedam.com / Welkom123"
+      demo="Demo: john.doe@boonedam.com / Welkom123"
     >
-      <LoginForm portalUsers={portalUsers} onLogin={onLogin} />
+      <LoginForm onLogin={onLogin} />
     </AuthLayout>
   );
 }

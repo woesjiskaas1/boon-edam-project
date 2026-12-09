@@ -2,7 +2,14 @@ import PortalAccessSettings from "../components/organisms/PortalAccessSettings";
 import accessRoles, { permissions } from "../data/accessRoles";
 import "../styles/settings.css";
 
-export default function Settings({ currentUser, portalUsers, onOpenLocations }) {
+export default function Settings({
+  currentUser,
+  portalUsers,
+  invitations,
+  onInviteUser,
+  onUpdateUser,
+  onOpenLocations,
+}) {
   return (
     <section className="page">
       <div className="page-header">
@@ -30,6 +37,9 @@ export default function Settings({ currentUser, portalUsers, onOpenLocations }) 
       <PortalAccessSettings
         currentUser={currentUser}
         portalUsers={portalUsers}
+        invitations={invitations}
+        onInviteUser={onInviteUser}
+        onUpdateUser={onUpdateUser}
         accessRoles={accessRoles}
         permissions={permissions}
       />

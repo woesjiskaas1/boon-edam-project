@@ -82,6 +82,36 @@
   font-size: 12px;
 }
 
+.content-card .portal-user-status:not(:empty) {
+  margin-bottom: 12px;
+  color: #26705c;
+  font-weight: 600;
+}
+
+.portal-invitations {
+  margin-top: 24px;
+}
+
+.portal-invitations h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.portal-invitation-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-invitation-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Tablet (vanaf 600px) ---------- */
 @media (min-width: 600px) {
   .settings-section-header {

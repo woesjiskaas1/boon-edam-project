@@ -2,35 +2,30 @@ import { useState } from "react";
 import Button from "../atoms/Button";
 import FormField from "../molecules/FormField";
 
-function LoginForm({ portalUsers, onLogin }) {
+function LoginForm({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
-    // Stap 1: zijn beide velden ingevuld?
     if (email.trim() === "" || password === "") {
       setError("Vul je e-mailadres en wachtwoord in.");
       return;
     }
 
-    // Stap 2: bestaat er een gebruiker met dit e-mailadres EN dit wachtwoord?
-    const user = portalUsers.find(
-      (portalUser) =>
-        portalUser.email.toLowerCase() === email.trim().toLowerCase() &&
-        portalUser.password === password
-    );
-
-    // Expres één algemene melding: we verklappen niet welk van de twee fout is.
-    if (!user) {
-      setError("E-mailadres of wachtwoord klopt niet.");
-      return;
-    }
-
     setError("");
-    onLogin(user);
+    setIsSubmitting(true);
+    try {
+      await onLogin({ email, password });
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -52,7 +47,7 @@ function LoginForm({ portalUsers, onLogin }) {
         autoComplete="current-password"
       />
       {error && <p className="auth-error" role="alert">{error}</p>}
-      <Button type="submit" variant="primary" className="auth-submit">Inloggen</Button>
+      <Button type="submit" variant="primary" className="auth-submit" disabled={isSubmitting}>Inloggen</Button>
     </form>
   );
 }

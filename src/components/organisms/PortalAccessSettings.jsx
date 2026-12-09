@@ -1,50 +1,36 @@
+import { useState } from "react";
 import Button from "../atoms/Button";
 import AccessRoleCard from "../molecules/AccessRoleCard";
+import PortalUserDialog from "./PortalUserDialog";
+import { getAssignableAccessRoles, getPortalUserChangeBlockReason } from "../../utils/portalAccess";
 
-export default function PortalAccessSettings({ currentUser, portalUsers, accessRoles, permissions }) {
-  // Zoekt een toegangsrol op aan de hand van het id.
-  const getRole = (roleId) =>
-    accessRoles.find((accessRole) => accessRole.id === roleId);
+export default function PortalAccessSettings({
+  currentUser,
+  portalUsers,
+  invitations,
+  accessRoles,
+  permissions,
+  onInviteUser,
+  onUpdateUser,
+}) {
+  const [dialog, setDialog] = useState(null);
+  const [status, setStatus] = useState("");
+  const assignableRoles = getAssignableAccessRoles(currentUser);
+  const getRoleName = (roleId) => accessRoles.find((role) => role.id === roleId)?.name ?? "Onbekend";
 
-  // Geeft de naam van een rol, of "Onbekend" als het id niet bestaat.
-  const getRoleName = (roleId) => {
-    const role = getRole(roleId);
-
-    if (!role) {
-      return "Onbekend";
-    }
-
-    return role.name;
+  const openDialog = (user) => {
+    setStatus("");
+    setDialog({ user });
   };
 
-  // Bepaalt of de ingelogde gebruiker de rol van iemand anders mag wijzigen.
-  // Geeft de reden terug waarom het NIET mag, of null als het wel mag.
-  const getChangeBlockReason = (currentUser, targetUser) => {
-    // Regel 1: je kunt nooit je eigen rol wijzigen.
-    if (currentUser.id === targetUser.id) {
-      return;
+  const handleSave = async (values) => {
+    if (dialog.user) {
+      await onUpdateUser(dialog.user.id, values);
+      setStatus("Portaalgebruiker gewijzigd.");
+    } else {
+      await onInviteUser(values);
+      setStatus("Uitnodiging toegevoegd.");
     }
-
-    const myRole = getRole(currentUser.accessRoleId);
-    const theirRole = getRole(targetUser.accessRoleId);
-
-    // Veiligheid: bestaat een van de rollen niet, dan mag het niet.
-    if (!myRole || !theirRole) {
-      return "Onbekende rol.";
-    }
-
-    // Regel 2: alleen wie instellingen mag beheren, mag rollen wijzigen.
-    if (!myRole.rights.settings) {
-      return "Je hebt geen rechten om toegang te beheren.";
-    }
-
-    // Regel 3: je mag alleen iemand met een lagere rol wijzigen.
-    if (theirRole.rank >= myRole.rank) {
-      return "Je kunt alleen rollen lager dan die van jou wijzigen.";
-    }
-
-    // Geen enkele regel houdt het tegen: wijzigen mag.
-    return null;
   };
 
   return (
@@ -54,14 +40,15 @@ export default function PortalAccessSettings({ currentUser, portalUsers, accessR
           <div>
             <h2>Portaalgebruikers</h2>
             <p>Bepaal wie het portaal mag gebruiken en wat diegene mag doen.</p>
-
           </div>
 
-          {/* Nog niet gekoppeld: wordt later toegevoegd */}
-          <Button type="button" variant="primary">
-            + Gebruiker uitnodigen
-          </Button>
+          {assignableRoles.length > 0 && (
+            <Button variant="primary" aria-haspopup="dialog" onClick={() => openDialog(null)}>
+              + Gebruiker uitnodigen
+            </Button>
+          )}
         </div>
+        <p className="portal-user-status" role="status">{status}</p>
 
         <div className="employees-table-container">
           <table className="employees-table">
@@ -76,7 +63,7 @@ export default function PortalAccessSettings({ currentUser, portalUsers, accessR
 
             <tbody>
               {portalUsers.map((user) => {
-                const blockReason = getChangeBlockReason(currentUser, user);
+                const blockReason = getPortalUserChangeBlockReason(currentUser, user);
                 const isCurrentUser = user.id === currentUser.id;
 
                 return (
@@ -92,11 +79,12 @@ export default function PortalAccessSettings({ currentUser, portalUsers, accessR
                       </span>
                     </td>
                     <td>
-                      {/* Nog niet gekoppeld: wordt later toegevoegd */}
                       <Button
-                        type="button"
                         variant="secondary"
+                        aria-haspopup="dialog"
+                        aria-label={`${user.name} wijzigen`}
                         disabled={blockReason !== null}
+                        onClick={() => openDialog(user)}
                       >
                         Wijzigen
                       </Button>
@@ -110,6 +98,22 @@ export default function PortalAccessSettings({ currentUser, portalUsers, accessR
             </tbody>
           </table>
         </div>
+
+        {assignableRoles.length > 0 && (
+          <div className="portal-invitations">
+            <h3>Openstaande uitnodigingen</h3>
+            {invitations.length > 0 ? (
+              <ul className="portal-invitation-list">
+                {invitations.map(({ email, accessRoleId }) => (
+                  <li key={email}>
+                    <span>{email}</span>
+                    <span className="employee-role">{getRoleName(accessRoleId)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>Geen openstaande uitnodigingen.</p>}
+          </div>
+        )}
       </div>
 
       <div className="content-card settings-section">
@@ -122,6 +126,15 @@ export default function PortalAccessSettings({ currentUser, portalUsers, accessR
           ))}
         </div>
       </div>
+
+      {dialog && (
+        <PortalUserDialog
+          user={dialog.user}
+          roles={assignableRoles}
+          onSave={handleSave}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </>
   );
 }

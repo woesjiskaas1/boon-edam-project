@@ -44,17 +44,57 @@ import {
   removeEmployeeFromRole,
 } from "./services/employeeService";
 
-import initialPortalUsers, { invitations as initialInvitations } from "./data/portalUsers";
+import {
+  authenticatePortalUser,
+  getPortalProfile,
+  invitePortalUser,
+  readPortalRegistry,
+  registerPortalUser,
+  updatePortalUser,
+  writePortalRegistry,
+} from "./services/portalAccounts";
 
 
 
 import "./styles/layout.css";
 
+const portalSessionKey = "boon-edam.portal-session";
+
+function readSessionUser() {
+  try {
+    const user = JSON.parse(window.sessionStorage.getItem(portalSessionKey));
+    if (
+      Number.isInteger(user?.id) &&
+      typeof user.name === "string" &&
+      typeof user.email === "string" &&
+      typeof user.accessRoleId === "string"
+    ) {
+      return user;
+    }
+  } catch {
+    // Ongeldige of geblokkeerde sessieopslag behandelen we als een lege sessie.
+  }
+  return null;
+}
+
+function writeSessionUser(user) {
+  try {
+    if (user) {
+      window.sessionStorage.setItem(portalSessionKey, JSON.stringify(user));
+    } else {
+      window.sessionStorage.removeItem(portalSessionKey);
+    }
+  } catch {
+    // Inloggen en uitloggen werken ook als de browser sessieopslag blokkeert.
+  }
+}
 
 function App() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [portalUsers, setPortalUsers] = useState(initialPortalUsers);
-  const [invitations, setInvitations] = useState(initialInvitations);
+  const [sessionUser, setSessionUser] = useState(readSessionUser);
+  const [portalRegistry, setPortalRegistry] = useState(readPortalRegistry);
+  const { portalUsers, invitations } = portalRegistry;
+  const signedInAccount = portalUsers.find(({ id }) => id === sessionUser?.id);
+  const currentUser = signedInAccount ? getPortalProfile(signedInAccount) : sessionUser;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [employees, setEmployees] = useState([]);
   const [employeesError, setEmployeesError] = useState("");
@@ -269,38 +309,33 @@ function App() {
     navigate("/medewerkers");
   };
 
-  // Inloggen: de gebruiker wordt de ingelogde gebruiker.
-  const handleLogin = (user) => {
-    setCurrentUser(user);
+  const startPortalSession = (user) => {
+    writeSessionUser(user);
+    setSessionUser(user);
     navigate("/");
   };
 
-  // Registreren: maak een account met de rol uit de uitnodiging.
-  const handleRegister = (formData) => {
-    const email = formData.email.trim().toLowerCase();
-    const invitation = invitations.find(
-      (item) => item.email.toLowerCase() === email
-    );
-    const highestId = Math.max(...portalUsers.map((user) => user.id));
+  const handleLogin = async (credentials) => {
+    const user = await authenticatePortalUser(portalRegistry, credentials);
+    if (!user) throw new Error("E-mailadres of wachtwoord klopt niet.");
+    startPortalSession(user);
+  };
 
-    const newUser = {
-      id: highestId + 1,
-      name: formData.name.trim(),
-      email: email,
-      password: formData.password,
-      accessRoleId: invitation.accessRoleId,
-    };
+  const savePortalRegistry = (nextRegistry) => {
+    writePortalRegistry(nextRegistry);
+    setPortalRegistry(nextRegistry);
+  };
 
-    setPortalUsers((current) => [...current, newUser]);
-    setInvitations((current) =>
-      current.filter((item) => item.email.toLowerCase() !== email)
-    );
-    handleLogin(newUser);
+  const handleRegister = async (formData) => {
+    const { registry, user } = await registerPortalUser(portalRegistry, formData);
+    savePortalRegistry(registry);
+    startPortalSession(user);
   };
 
   // Uitloggen: niemand is meer ingelogd, terug naar het inlogscherm.
   const handleLogout = () => {
-    setCurrentUser(null);
+    writeSessionUser(null);
+    setSessionUser(null);
     navigate("/login");
   };
 
@@ -312,7 +347,6 @@ function App() {
           path="/login"
           element={
             <Login
-              portalUsers={portalUsers}
               onLogin={handleLogin}
               onShowRegister={() => navigate("/registreren")}
             />
@@ -472,7 +506,10 @@ function App() {
               element={
                 <Settings
                   currentUser={currentUser}
-                  portalUsers={portalUsers}
+                  portalUsers={signedInAccount ? portalUsers : [...portalUsers, currentUser]}
+                  invitations={invitations}
+                  onInviteUser={(details) => savePortalRegistry(invitePortalUser(portalRegistry, currentUser, details))}
+                  onUpdateUser={(userId, details) => savePortalRegistry(updatePortalUser(portalRegistry, currentUser, userId, details))}
                   onOpenLocations={() => navigate("/instellingen/landen-en-vestigingen")}
                 />
               }
