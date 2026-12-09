@@ -51,7 +51,10 @@ CREATE TABLE IF NOT EXISTS job_role (
     job_role_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) UNIQUE NOT NULL,
     description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
+    is_active BOOLEAN DEFAULT TRUE,
+    esco_uri VARCHAR(255) NULL UNIQUE,
+    esco_code VARCHAR(20) NULL,
+    esco_title VARCHAR(255) NULL
 );
 
 CREATE TABLE IF NOT EXISTS job_role_skill (

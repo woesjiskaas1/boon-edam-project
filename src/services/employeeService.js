@@ -99,7 +99,9 @@ export async function getSkills() {
 
 // Stuurt een verzoek met JSON naar de backend en geeft het antwoord terug.
 // Gaat het mis, dan gooien we een fout met de melding van de backend.
-async function sendJson(method, url, body) {
+// De fout krijgt ook de HTTP-status mee (error.status), zodat je kunt zien
+// of de route nog niet bestaat (zie isMissingRoute).
+export async function sendJson(method, url, body) {
   const response = await fetch(url, {
     method: method,
     headers: { "Content-Type": "application/json" },
@@ -109,10 +111,19 @@ async function sendJson(method, url, body) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok || !data) {
-    throw new Error(data?.message || data?.error || "De wijziging kon niet worden opgeslagen.");
+    const error = new Error(data?.message || data?.error || "De wijziging kon niet worden opgeslagen.");
+    error.status = response.status;
+    throw error;
   }
 
   return data;
+}
+
+// Bestaat deze route (nog) niet in de backend? 404 = niet gevonden,
+// 405 = "Method not allowed" (de route bestaat wel, maar niet voor POST/PATCH).
+// Dan werkt de front-end tijdelijk zonder database voor dat onderdeel.
+export function isMissingRoute(error) {
+  return error?.status === 404 || error?.status === 405;
 }
 
 // POST: maakt een nieuwe medewerker, met zijn rollen en skills.
