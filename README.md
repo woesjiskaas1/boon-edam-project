@@ -212,6 +212,7 @@ medewerkersnummer `employee_number`. Zie [index.php](backend/public/index.php).
 | GET | `/first-names` | Voornamen van medewerkers. |
 | GET | `/employees`, `/employees/{id}` | Alle medewerkers of de medewerker met dit database-ID. |
 | POST | `/employees` | Een medewerker aanmaken. |
+| DELETE | `/employees/{id}` | Een medewerker en de bijbehorende databasekoppelingen verwijderen. |
 | GET | `/employee-job-roles` | Koppelingen tussen medewerkers en rollen. |
 | GET | `/job-roles` | Rolcatalogus met standaardskills. |
 | POST | `/employees/{id}/job-roles` | Een rol koppelen en de standaardskills aan de medewerker toevoegen. |

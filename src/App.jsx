@@ -43,6 +43,7 @@ import {
   getJobRoles,
   getSkills,
   createEmployee,
+  deleteEmployee,
   createSkill,
   updateSkill,
   deactivateSkill,
@@ -198,6 +199,22 @@ function App() {
         item.id === employee.id ? { ...updated, roleIds: item.roleIds, role: item.role } : item
       )
     );
+  };
+
+  const handleDeleteEmployee = async (employee) => {
+    await deleteEmployee(employee.databaseId);
+    setEmployees((current) => current.filter((item) => item.id !== employee.id));
+    setCertificates((current) => current.map((certificate) => {
+      const awards = (certificate.awards ?? []).filter(
+        (award) => String(award.employeeId) !== String(employee.databaseId)
+      );
+      return {
+        ...certificate,
+        awards,
+        employeeIds: [...new Set(awards.map((award) => String(award.employeeId)))],
+      };
+    }));
+    navigate("/medewerkers");
   };
 
   // Nieuwe rol opslaan (Rol toevoegen) en daarna naar de detailpagina.
@@ -627,6 +644,7 @@ function App() {
                   locations={locations}
                   onBack={() => navigate("/medewerkers")}
                   onUpdate={handleUpdateEmployee}
+                  onDelete={handleDeleteEmployee}
                   onAddRole={handleAddEmployeeToRole}
                   onRemoveRole={handleRemoveEmployeeFromRole}
                 />

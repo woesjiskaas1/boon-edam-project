@@ -178,6 +178,21 @@ export async function createEmployee(formData) {
 
   return fromDatabase(row);
 }
+
+// DELETE: verwijdert de medewerker en de bijbehorende databasegegevens.
+export async function deleteEmployee(employeeDatabaseId) {
+  const response = await fetch(`${API_URL}/employees/${employeeDatabaseId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const error = new Error(data.error || "De medewerker kon niet worden verwijderd.");
+    error.status = response.status;
+    throw error;
+  }
+}
+
 // Zet een skill uit de database om naar de vorm van de front-end.
 // Net als bij rollen: escoTitle en escoUri zijn leeg als de skill niet uit ESCO komt.
 function skillFromDatabase(row) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import Button from "../components/atoms/Button";
 import ConfirmDialog from "../components/organisms/ConfirmDialog";
+import ConfirmDeleteDialog from "../components/molecules/ConfirmDeleteDialog";
 import EmployeeCertificates from "../components/organisms/EmployeeCertificates";
 import EmployeeDetails from "../components/organisms/EmployeeDetails";
 import EmployeeEditForm from "../components/organisms/EmployeeEditForm";
@@ -31,6 +32,7 @@ function Employee({
   locations,
   onBack,
   onUpdate,
+  onDelete,
   onAddRole,
   onRemoveRole,
 }) {
@@ -52,6 +54,7 @@ function Employee({
   // Wat je wilt weghalen; zolang dit niet null is, staat het venster open.
   const [pendingRemoval, setPendingRemoval] = useState(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const databaseId = employee?.databaseId;
 
@@ -225,9 +228,18 @@ function Employee({
           <p>Bekijk de gegevens, rollen, skills en behaalde certificaten van deze medewerker.</p>
         </div>
         {editForm === null && (
-          <Button variant="secondary" onClick={startEditing}>
-            Gegevens bewerken
-          </Button>
+          <div className="employees-header-actions">
+            <Button variant="secondary" onClick={startEditing}>
+              Gegevens bewerken
+            </Button>
+            <Button
+              variant="secondary"
+              className="employee-delete-button"
+              onClick={() => setIsDeleteDialogOpen(true)}
+            >
+              Medewerker verwijderen
+            </Button>
+          </div>
         )}
       </header>
 
@@ -302,6 +314,15 @@ function Employee({
             <strong>{pendingRemoval.item.name}</strong> niet meer.
           </p>
         </ConfirmDialog>
+      )}
+
+      {isDeleteDialogOpen && (
+        <ConfirmDeleteDialog
+          title="Medewerker definitief verwijderen?"
+          description={`${employee.name} en de bijbehorende rollen, skills, opleidingen en certificaatregistraties worden uit de database verwijderd. Deze actie kan niet ongedaan worden gemaakt.`}
+          onConfirm={() => onDelete(employee)}
+          onClose={() => setIsDeleteDialogOpen(false)}
+        />
       )}
     </section>
   );

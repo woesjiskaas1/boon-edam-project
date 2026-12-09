@@ -14,6 +14,15 @@
   color: #26705c;
 }
 
+.employee-delete-button {
+  color: #b42318;
+}
+
+.employee-delete-button:hover {
+  color: #912018;
+  border-color: #b42318;
+}
+
 .employee-back-button {
   display: inline-flex;
   align-items: center;

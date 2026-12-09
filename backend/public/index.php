@@ -226,6 +226,50 @@ $app->post('/employees', function (Request $request, Response $response) use ($j
     }
 });
 
+$app->delete('/employees/{id:\d+}', function (Request $request, Response $response, $args) use ($jsonResponse) {
+    $connection = (new db())->connect();
+    $employeeId = (int) $args['id'];
+    $connection->beginTransaction();
+
+    try {
+        $exists = $connection->prepare(
+            'SELECT employee_id FROM employee WHERE employee_id = ? FOR UPDATE'
+        );
+        $exists->execute([$employeeId]);
+        if ($exists->fetchColumn() === false) {
+            $connection->rollBack();
+            return $jsonResponse($response, ['error' => 'Employee not found.'], 404);
+        }
+
+        $deleteFiles = $connection->prepare(
+            'DELETE FROM `file`
+             WHERE employee_id = ?
+                OR employee_certificate_id IN (
+                    SELECT employee_certificate_id
+                    FROM employee_certificate
+                    WHERE employee_id = ?
+                )'
+        );
+        $deleteFiles->execute([$employeeId, $employeeId]);
+
+        foreach (['employee_certificate', 'training', 'employee_skill', 'employee_job_role'] as $table) {
+            $deleteRelated = $connection->prepare("DELETE FROM `$table` WHERE employee_id = ?");
+            $deleteRelated->execute([$employeeId]);
+        }
+
+        $deleteEmployee = $connection->prepare('DELETE FROM employee WHERE employee_id = ?');
+        $deleteEmployee->execute([$employeeId]);
+        $connection->commit();
+
+        return $response->withStatus(204);
+    } catch (Throwable $error) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        throw $error;
+    }
+});
+
 $app->post('/employees/{id:\d+}/job-roles', function (Request $request, Response $response, $args) use ($jsonResponse, $requestBody, $getEmployeeSkills) {
     $body = $requestBody($request);
     $roleId = is_array($body) ? filter_var($body['job_role_id'] ?? null, FILTER_VALIDATE_INT) : false;
