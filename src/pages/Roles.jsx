@@ -9,7 +9,7 @@ import "../styles/roles.css";
 function Roles({ jobRoles, skills, employees, onAddRole, onImport }) {
   // Wat er in het zoekveld staat, en hoe we sorteren.
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("name");
+  const [sortBy, setSortBy] = useState("name:ascending");
 
   // Per rol uitrekenen: hoeveel medewerkers deze rol hebben.
   const rolesWithStats = jobRoles.map((role) => {
@@ -23,21 +23,20 @@ function Roles({ jobRoles, skills, employees, onAddRole, onImport }) {
     };
   });
 
-  // Zoeken: op naam en omschrijving, hoofdletters maken niet uit.
   const searchText = search.trim().toLowerCase();
-  const filteredRoles = rolesWithStats.filter(
-    (role) =>
-      role.name.toLowerCase().includes(searchText) ||
-      role.description.toLowerCase().includes(searchText)
+  const filteredRoles = rolesWithStats.filter((role) =>
+    [role.name, role.escoTitle, role.description].some((value) =>
+      value?.toLowerCase().includes(searchText)
+    )
   );
 
-  // Sorteren: op naam (A–Z) of op aantal medewerkers (meeste eerst).
-  // [...filteredRoles] maakt eerst een kopie: sort() verandert de lijst zelf.
-  const sortedRoles = [...filteredRoles].sort((a, b) => {
-    if (sortBy === "employees") {
-      return b.employeeCount - a.employeeCount;
-    }
-    return a.name.localeCompare(b.name, "nl");
+  const [sortField, sortDirection] = sortBy.split(":");
+  const direction = sortDirection === "descending" ? -1 : 1;
+  const sortedRoles = filteredRoles.sort((a, b) => {
+    const difference = sortField === "employees"
+      ? a.employeeCount - b.employeeCount
+      : a.name.localeCompare(b.name, "nl");
+    return difference * direction;
   });
 
   return (
@@ -64,17 +63,19 @@ function Roles({ jobRoles, skills, employees, onAddRole, onImport }) {
           className="roles-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Zoek een rol..."
+          placeholder="Zoek op naam of omschrijving"
           aria-label="Zoek een rol"
         />
         <Select
           className="roles-sort"
           value={sortBy}
           onChange={(event) => setSortBy(event.target.value)}
-          aria-label="Sorteren"
+          aria-label="Rollen sorteren"
         >
-          <option value="name">Sorteren: naam (A–Z)</option>
-          <option value="employees">Sorteren: meeste medewerkers</option>
+          <option value="name:ascending">Naam (Oplopend)</option>
+          <option value="name:descending">Naam (Aflopend)</option>
+          <option value="employees:ascending">Aantal medewerkers (Oplopend)</option>
+          <option value="employees:descending">Aantal medewerkers (Aflopend)</option>
         </Select>
       </div>
 

@@ -42,9 +42,7 @@ export default function SkillsTable({
     ? (sort.direction === "ascending" ? "↑" : "↓")
     : "↕";
   const sortDescription = sorts.map((sort, index) => {
-    const direction = sort.column === "name"
-      ? (sort.direction === "ascending" ? "A–Z" : "Z–A")
-      : (sort.direction === "ascending" ? "laag naar hoog" : "hoog naar laag");
+    const direction = sort.direction === "ascending" ? "Oplopend" : "Aflopend";
     return `${index === 0 ? "Eerst" : "daarna bij gelijke waarden"} op ${sort.column === "name" ? nameLabel.toLocaleLowerCase("nl") : "aantal medewerkers"} (${direction})`;
   }).join(", ");
 
@@ -65,8 +63,8 @@ export default function SkillsTable({
                   className={`skills-sort-trigger${nameSort ? " is-active" : ""}`}
                   onClick={() => handleSort("name")}
                   aria-label={nameSort?.direction === "ascending"
-                    ? `Sorteer eerst op ${nameLabel.toLocaleLowerCase("nl")}, van Z tot A`
-                    : `Sorteer eerst op ${nameLabel.toLocaleLowerCase("nl")}, van A tot Z`}
+                    ? `Sorteer eerst op ${nameLabel.toLocaleLowerCase("nl")} (Aflopend)`
+                    : `Sorteer eerst op ${nameLabel.toLocaleLowerCase("nl")} (Oplopend)`}
                 >
                   <span className="skills-sort-label">{nameLabel}</span>
                   <span className="skills-sort-arrow" aria-hidden="true">{sortArrow(nameSort)}</span>
@@ -94,8 +92,8 @@ export default function SkillsTable({
                   className={`skills-sort-trigger${employeeSort ? " is-active" : ""}`}
                   onClick={() => handleSort("employees")}
                   aria-label={employeeSort?.direction === "ascending"
-                    ? "Sorteer eerst op aantal medewerkers, hoog naar laag"
-                    : "Sorteer eerst op aantal medewerkers, laag naar hoog"}
+                    ? "Sorteer eerst op aantal medewerkers (Aflopend)"
+                    : "Sorteer eerst op aantal medewerkers (Oplopend)"}
                 >
                   <span className="skills-sort-label">Medewerkers</span>
                   <span className="skills-sort-arrow" aria-hidden="true">{sortArrow(employeeSort)}</span>

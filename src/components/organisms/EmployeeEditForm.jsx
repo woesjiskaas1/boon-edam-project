@@ -26,9 +26,9 @@ export default function EmployeeEditForm({
       aria-labelledby="employee-edit-title"
       noValidate
     >
-      <h2 id="employee-edit-title">Gegevens bewerken</h2>
+      <h2 id="employee-edit-title">Persoonsgegevens bewerken</h2>
       <div className="form-grid form-grid-names">
-        <FormField label="Voornaam" name="firstName" value={values.firstName} onChange={onChange} />
+        <FormField label="Voornaam" name="firstName" value={values.firstName} onChange={onChange} autoFocus />
         <FormField label="Tussenvoegsel" name="middleName" value={values.middleName} onChange={onChange} />
         <FormField label="Achternaam" name="lastName" value={values.lastName} onChange={onChange} />
       </div>

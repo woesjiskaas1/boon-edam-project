@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router";
 import PortalLayout from "./templates/PortalLayout";
 
 import Dashboard from "./pages/Dashboard";
@@ -108,6 +108,7 @@ function App() {
   const currentUser = signedInAccount ? getPortalProfile(signedInAccount) : sessionUser;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [employees, setEmployees] = useState([]);
+  const [employeesStatus, setEmployeesStatus] = useState("loading");
   const [employeesError, setEmployeesError] = useState("");
   const [jobRoles, setJobRoles] = useState([]);
   const [skills, setSkills] = useState([]);
@@ -122,12 +123,19 @@ function App() {
   const [usesExampleCertificates, setUsesExampleCertificates] = useState(false);
   // Met navigate ga je in de code naar een andere URL.
   const navigate = useNavigate();
+  const { state: routeState } = useLocation();
 
   // Haalt de medewerkers één keer op uit de database, als de app start.
   useEffect(() => {
     getEmployees()
-      .then((loadedEmployees) => setEmployees(loadedEmployees))
-      .catch((error) => setEmployeesError(error.message));
+      .then((loadedEmployees) => {
+        setEmployees(loadedEmployees);
+        setEmployeesStatus("ready");
+      })
+      .catch((error) => {
+        setEmployeesError(error.message);
+        setEmployeesStatus("error");
+      });
 
     // Ook de rollen en skills komen nu uit de database.
     getJobRoles()
@@ -570,16 +578,32 @@ function App() {
           <Routes>
             <Route
               path="/"
-              element={<Dashboard currentUser={currentUser} employees={employees} />}
+              element={<Dashboard currentUser={currentUser} employees={employees} employeesStatus={employeesStatus} />}
             />
             <Route
               path="/medewerkers"
               element={
                 <Employees
+                  key="with-role"
                   employees={employees}
+                  jobRoles={jobRoles}
+                  status={employeesStatus}
                   onAddEmployee={() => navigate("/medewerkers/toevoegen")}
                   onImportEmployees={() => navigate("/medewerkers/importeren")}
                   onSelectEmployee={(employeeId) => navigate(`/medewerkers/${employeeId}`)}
+                />
+              }
+            />
+            <Route
+              path="/medewerkers/zonder-rol"
+              element={
+                <Employees
+                  key="without-role"
+                  employees={employees}
+                  jobRoles={jobRoles}
+                  status={employeesStatus}
+                  withoutRole
+                  onSelectEmployee={(employeeId) => navigate(`/medewerkers/${employeeId}`, { state: { fromWithoutRole: true } })}
                 />
               }
             />
@@ -625,7 +649,7 @@ function App() {
                   jobRoles={jobRoles}
                   countries={countries}
                   locations={locations}
-                  onBack={() => navigate("/medewerkers")}
+                  onBack={() => navigate(routeState?.fromWithoutRole ? "/medewerkers/zonder-rol" : "/medewerkers")}
                   onUpdate={handleUpdateEmployee}
                   onAddRole={handleAddEmployeeToRole}
                   onRemoveRole={handleRemoveEmployeeFromRole}
