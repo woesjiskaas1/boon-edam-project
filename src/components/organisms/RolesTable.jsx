@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import EscoName from "../molecules/EscoName";
+import RoleDescription from "../molecules/RoleDescription";
 import "../../styles/esco-search.css";
 
 // Hoeveel skills we per rol in de tabel laten zien. De rest wordt "+3".
@@ -35,9 +36,7 @@ function RolesTable({ roles, skills, emptyText }) {
                       {role.name}
                     </Link>
                   </EscoName>
-                  {role.description && (
-                    <span className="roles-description">{role.description}</span>
-                  )}
+                  <RoleDescription role={role} />
                 </td>
                 <td>
                   {roleSkills.length === 0 ? (

@@ -1,0 +1,70 @@
+{
+  "/api/employees": [
+    {
+      "employee_id": 901,
+      "employee_number": "EMP9001",
+      "first_name": "Zoë",
+      "middle_name": "van",
+      "last_name": "Daalen",
+      "email": "zoe.testcontact@example.com",
+      "country": "Nederland",
+      "location": "Edam (hoofdkantoor)"
+    },
+    {
+      "employee_id": 902,
+      "employee_number": "EMP9002",
+      "first_name": "Mathis",
+      "middle_name": null,
+      "last_name": "Vermeulen",
+      "email": "mathis.vermeulen@example.com",
+      "country": "België",
+      "location": "Herentals"
+    },
+    {
+      "employee_id": 903,
+      "employee_number": "EMP9003",
+      "first_name": "Léon",
+      "middle_name": null,
+      "last_name": "Meunier",
+      "email": "leon.meunier@example.com",
+      "country": "Frankrijk",
+      "location": "Garges-lès-Gonesse"
+    },
+    {
+      "employee_id": 904,
+      "employee_number": "EMP9004",
+      "first_name": "Sam",
+      "middle_name": null,
+      "last_name": "Rolwacht",
+      "email": "sam.rolwacht@example.com",
+      "country": "Verenigd Koninkrijk",
+      "location": "Ashford"
+    }
+  ],
+  "/api/employee-job-roles": [
+    { "employee_id": 901, "job_role_id": 11, "name": "IT Support" },
+    { "employee_id": 901, "job_role_id": 12, "name": "Project Manager" },
+    { "employee_id": 902, "job_role_id": 11, "name": "IT Support" },
+    { "employee_id": 903, "job_role_id": 12, "name": "Project Manager" }
+  ],
+  "/api/job-roles": [
+    {
+      "job_role_id": 11,
+      "name": "IT Support",
+      "description": "Ondersteunt gebruikers en beheert IT.",
+      "skills": []
+    },
+    {
+      "job_role_id": 12,
+      "name": "Project Manager",
+      "description": "Plant en leidt projecten.",
+      "skills": []
+    },
+    {
+      "job_role_id": 13,
+      "name": "HR Manager",
+      "description": "Beheert personeelsbeleid en HR-processen.",
+      "skills": []
+    }
+  ]
+}
