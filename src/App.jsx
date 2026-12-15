@@ -410,18 +410,32 @@ function App() {
 
   // Eén medewerker uit een importbestand opslaan, zonder van pagina te wisselen.
   // Gaat het mis, dan vangt de pagina ImportEmployees de fout op.
-  const handleImportEmployee = async (formData) => {
-    const savedEmployee = await createEmployee(formData);
-    const selectedRoles = jobRoles.filter((role) => formData.roleIds.includes(role.id));
-    setEmployees((current) => [
-      ...current,
-      {
-        ...savedEmployee,
-        roleIds: formData.roleIds,
-        role: selectedRoles.map((role) => role.name).join(", "),
-        skills: formData.skillIds,
-      },
-    ]);
+  const handleImportEmployee = async (formData, { jobRoles: availableRoles = jobRoles } = {}) => {
+    const roleLabel = (roleIds) => availableRoles
+      .filter((role) => roleIds.includes(role.id))
+      .map((role) => role.name)
+      .join(", ");
+    const savedEmployee = await createEmployee(formData).catch((error) => {
+      if (error.importedEmployee) {
+        const employee = {
+          ...error.importedEmployee,
+          role: roleLabel(error.importedEmployee.roleIds),
+        };
+        setEmployees((current) => current.some((item) => item.databaseId === employee.databaseId)
+          ? current
+          : [...current, employee]);
+        error.importedEmployee = employee;
+      }
+      throw error;
+    });
+    const employee = {
+      ...savedEmployee,
+      roleIds: formData.roleIds,
+      role: roleLabel(formData.roleIds),
+      skills: formData.skillIds,
+    };
+    setEmployees((current) => [...current, employee]);
+    return employee;
   };
 
   // ---------- Importeren (rollen, skills, certificaten, landen) ----------
@@ -432,13 +446,16 @@ function App() {
   const handleImportRole = async (roleData) => {
     const newRole = await createJobRole(roleData);
     setJobRoles((current) => [...current, newRole]);
+    return newRole;
   };
 
   // Eén skill opslaan, met categorie. Geeft de backend (nog) geen categorie
   // terug, dan houden we die uit het bestand in de state.
   const handleImportSkill = async ({ name, category }) => {
     const created = await createSkill({ name, category });
-    setSkills((current) => [...current, { ...created, category: created.category || category }]);
+    const skill = { ...created, category: created.category || category };
+    setSkills((current) => [...current, skill]);
+    return skill;
   };
 
   // Eén certificaattype toevoegen (Algemeen importeren), met de opslagfunctie
@@ -456,6 +473,7 @@ function App() {
       ...current.filter((item) => /^\d+$/.test(String(item.id))),
       saved,
     ]);
+    return saved;
   };
 
   // Eén land (en eventueel een vestiging) toevoegen. Staat het land er al,
@@ -464,13 +482,26 @@ function App() {
   // ensureCountry/ensureLocation maken het alleen aan als het nog niet bestaat.
   const handleImportLocation = async ({ country, location }) => {
     const savedCountry = await tryDatabase(() => ensureCountry(country));
-    addCountryToState(savedCountry ?? { code: country.code, name: country.name });
-    if (location) {
-      const saved = savedCountry
+    const importedCountry = savedCountry ?? { code: country.code, name: country.name };
+    addCountryToState(importedCountry);
+    if (!location) return { country: importedCountry, location: null };
+
+    let savedLocation;
+    try {
+      savedLocation = savedCountry
         ? await tryDatabase(() => ensureLocation({ name: location, countryId: savedCountry.id }))
         : null;
-      addLocationToState({ id: saved?.id ?? localLocationId(country.name, location), name: location, country: country.name });
+    } catch (error) {
+      error.importedCountry = importedCountry;
+      throw error;
     }
+    const importedLocation = {
+      id: savedLocation?.id ?? localLocationId(country.name, location),
+      name: location,
+      country: country.name,
+    };
+    addLocationToState(importedLocation);
+    return { country: importedCountry, location: importedLocation };
   };
 
   const handleAddEmployee = async (formData) => {

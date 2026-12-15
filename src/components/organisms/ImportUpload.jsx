@@ -3,7 +3,16 @@ import Button from "../atoms/Button";
 
 // Stap 1: een bestand kiezen (slepen of klikken) en uitleg wat er kan.
 // fields, examples en notes komen uit de soort import (data/importTypes.js).
-export default function ImportUpload({ fields, examples, notes, isReading, error, onFile, onDownloadTemplate }) {
+export default function ImportUpload({
+  fields,
+  examples,
+  notes,
+  isReading,
+  error,
+  onFile,
+  onDownloadTemplate,
+  templateHref,
+}) {
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDrop = (event) => {
@@ -51,6 +60,11 @@ export default function ImportUpload({ fields, examples, notes, isReading, error
           <ul className="import-field-list">
             {fields.map((field) => <li key={field.key}>{field.label}</li>)}
           </ul>
+          {templateHref && (
+            <a className="secondary-button import-template-link" href={templateHref} download>
+              Voorbeeldbestand downloaden
+            </a>
+          )}
         </div>
         <div>
           <h2>Goed om te weten</h2>

@@ -6,15 +6,14 @@ import { analyseSheet, buildQueue, IMPORT_ORDER, TYPE_LABELS } from "../../utils
 // Algemeen importeren, stap "Overzicht": per tabblad wat het portaal denkt
 // dat erin staat. Je kunt het per tabblad wijzigen of overslaan.
 // Onderaan zie je in welke volgorde alles straks wordt geïmporteerd.
-export default function ImportPlan({ fileName, plan, createMissing, onTypeChange, onCreateMissingChange, onBack, onStart }) {
+export default function ImportPlan({ fileName, plan, createMissing, onTypeChange, onCreateMissingChange, onBack, onStart, onImportAll }) {
   const queue = buildQueue(plan, createMissing);
   const hasEmployees = plan.some((item) => item.type === "employees");
 
   // De kolommen die we herkennen voor de gekozen soort, bijv. "Voornaam, E-mailadres".
-  const recognizedFields = (item) => {
-    if (!item.type) return "";
-    const labels = Object.fromEntries(importTypes[item.type].fields.map((field) => [field.key, field.label]));
-    const fields = analyseSheet(item.sheet, item.type).mapping.map((column) => column.field).filter(Boolean);
+  const recognizedFields = (type, mapping) => {
+    const labels = Object.fromEntries(importTypes[type].fields.map((field) => [field.key, field.label]));
+    const fields = mapping.map((column) => column.field).filter(Boolean);
     return [...new Set(fields)].map((field) => labels[field]).join(", ");
   };
 
@@ -33,24 +32,31 @@ export default function ImportPlan({ fileName, plan, createMissing, onTypeChange
             </tr>
           </thead>
           <tbody>
-            {plan.map((item, index) => (
-              <tr key={item.sheet.name}>
-                <td><strong>{item.sheet.name}</strong></td>
-                <td className="roles-muted">{Math.max(0, item.sheet.rows.length - 1)}</td>
-                <td className="import-examples">{recognizedFields(item) || "–"}</td>
-                <td>
-                  <Select
-                    className="roles-sort"
-                    value={item.type}
-                    onChange={(event) => onTypeChange(index, event.target.value)}
-                    aria-label={`Soort voor tabblad ${item.sheet.name}`}
-                  >
-                    <option value="">Overslaan</option>
-                    {IMPORT_ORDER.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
-                  </Select>
-                </td>
-              </tr>
-            ))}
+            {plan.map(({ sheet, type }, index) => {
+              const analysis = type ? analyseSheet(sheet, type) : null;
+              const fields = analysis && recognizedFields(type, analysis.mapping);
+              return (
+                <tr key={sheet.name}>
+                  <td><strong>{sheet.name}</strong></td>
+                  <td className="roles-muted">{analysis ? Math.max(0, sheet.rows.length - analysis.headerIndex - 1) : "–"}</td>
+                  <td className="import-examples">
+                    {fields || "–"}
+                    {analysis?.mappingProblems.map((problem) => <div key={problem}>{problem}</div>)}
+                  </td>
+                  <td>
+                    <Select
+                      className="roles-sort"
+                      value={type}
+                      onChange={(event) => onTypeChange(index, event.target.value)}
+                      aria-label={`Soort voor tabblad ${sheet.name}`}
+                    >
+                      <option value="">Overslaan</option>
+                      {IMPORT_ORDER.map((kind) => <option key={kind} value={kind}>{TYPE_LABELS[kind]}</option>)}
+                    </Select>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -65,8 +71,9 @@ export default function ImportPlan({ fileName, plan, createMissing, onTypeChange
       <section className="content-card import-order" aria-labelledby="import-order-title">
         <h2 id="import-order-title">Volgorde van importeren</h2>
         <p className="roles-muted">
-          Wat later komt, heeft het eerdere nodig: rollen gebruiken skills, medewerkers gebruiken
-          landen, rollen en skills. Elk tabblad controleer je apart voordat er iets wordt opgeslagen.
+          Met <strong>Alles importeren</strong> sla je de gekozen tabbladen in deze volgorde op.
+          Rijen met fouten of onherkende koppelingen worden overgeslagen en staan in het resultaat.
+          Kies <strong>Per tabblad controleren</strong> om kolommen of koppelingen aan te passen.
         </p>
         {queue.length === 0 ? (
           <p>Er is niets om te importeren. Kies bij minstens één tabblad wat erin staat.</p>
@@ -86,8 +93,11 @@ export default function ImportPlan({ fileName, plan, createMissing, onTypeChange
 
       <div className="form-actions">
         <Button variant="secondary" onClick={onBack}>Ander bestand</Button>
-        <Button variant="primary" onClick={onStart} disabled={queue.length === 0}>
-          Start met {queue.length > 0 ? TYPE_LABELS[queue[0].type].toLowerCase() : "importeren"}
+        <Button variant="secondary" onClick={onStart} disabled={queue.length === 0}>
+          Per tabblad controleren
+        </Button>
+        <Button variant="primary" onClick={onImportAll} disabled={queue.length === 0}>
+          Alles importeren
         </Button>
       </div>
     </div>

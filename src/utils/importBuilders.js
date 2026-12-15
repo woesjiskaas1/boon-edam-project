@@ -98,6 +98,7 @@ export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) 
     const get = cellsFor(cells, mapping);
     const errors = [];
     const warnings = [];
+    let hasUnresolvedLinks = false;
     let isDuplicate = false;
 
     const name = tidyName(get("name"));
@@ -117,6 +118,7 @@ export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) 
       const id = matchItem(raw, skills, "skill", learned);
       if (id === "ignore") continue;
       if (id === null) {
+        hasUnresolvedLinks = true;
         warnings.push(`Skill onbekend: "${raw}"`);
         note("skill", normalizeText(raw), raw);
       } else if (!skillIds.includes(id)) {
@@ -137,6 +139,7 @@ export function buildRoleRows({ rows, headerIndex, mapping, context, choices }) 
       line,
       label: name || `Rij ${line}`,
       status: statusOf(errors, warnings, isDuplicate),
+      hasUnresolvedLinks,
       messages: [...errors, ...warnings],
       data: {
         name,

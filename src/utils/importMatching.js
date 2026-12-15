@@ -92,6 +92,12 @@ export function guessMapping(headers, aliases = FIELD_ALIASES, multiFields = ["r
   });
 }
 
+export function guessNameOrder(rows, headerIndex) {
+  const sample = rows.slice(headerIndex + 1, headerIndex + 51);
+  const chineseRows = sample.filter((row) => row.some((cell) => /[\u3400-\u9fff]/.test(cell))).length;
+  return chineseRows > sample.length / 2 ? "last-first" : "first-last";
+}
+
 // ---------- Namen ----------
 
 // "JAN JANSEN" -> "Jan Jansen". Alleen als alles hoofdletters of alles
@@ -296,6 +302,7 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
 
     const errors = [];
     const warnings = [];
+    let hasUnresolvedLinks = false;
 
     // Land eerst: dat bepaalt hoe we de naam splitsen (tussenvoegsels).
     const rawCountry = get("country");
@@ -358,6 +365,7 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
       if (location === "ignore") {
         location = "";
       } else if (location === "") {
+        hasUnresolvedLinks = true;
         warnings.push(`Vestiging onbekend: "${rawLocation}" (blijft leeg)`);
         note("location", `${country}|${normalizeText(rawLocation)}`, `${rawLocation} (${country})`);
       }
@@ -369,6 +377,7 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
       const id = matchItem(raw, jobRoles, "role", learned);
       if (id === "ignore") continue;
       if (id === null) {
+        hasUnresolvedLinks = true;
         warnings.push(`Rol onbekend: "${raw}"`);
         note("role", normalizeText(raw), raw);
       } else if (!roleIds.includes(id)) {
@@ -380,6 +389,7 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
       const id = matchItem(raw, skills, "skill", learned);
       if (id === "ignore") continue;
       if (id === null) {
+        hasUnresolvedLinks = true;
         warnings.push(`Skill onbekend: "${raw}"`);
         note("skill", normalizeText(raw), raw);
       } else if (!extraSkillIds.includes(id)) {
@@ -411,6 +421,7 @@ export function buildImportRows({ rows, headerIndex, mapping, nameOrder, context
       roleIds,
       skillIds,
       status,
+      hasUnresolvedLinks,
       messages: [...errors, ...warnings],
     };
   });

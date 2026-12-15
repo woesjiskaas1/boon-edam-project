@@ -24,13 +24,14 @@ export function analyseSheet(sheet, type) {
   const aliases = Object.fromEntries(config.fields.map((field) => [field.key, field.aliases]));
   const headerIndex = findHeaderRow(sheet.rows, aliases);
   const mapping = guessMapping(sheet.rows[headerIndex] ?? [], aliases, config.multiFields);
-  const mapped = (field) => mapping.some((column) => column.field === field);
+  const mappingProblems = config.checkMapping((field) => mapping.some((column) => column.field === field));
   return {
     headerIndex,
     mapping,
+    mappingProblems,
     recognized: mapping.filter((column) => column.field).length,
     // Zijn de verplichte kolommen er? Anders kan het deze soort niet zijn.
-    complete: config.checkMapping(mapped).length === 0,
+    complete: mappingProblems.length === 0,
   };
 }
 
