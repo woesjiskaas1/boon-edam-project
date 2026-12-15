@@ -1,7 +1,10 @@
 import { useState } from "react";
 import Button from "../atoms/Button";
+import Pagination from "../molecules/Pagination";
 import SkillCategoryFilter from "../molecules/SkillCategoryFilter";
 import { sortSkills, updateSkillSort } from "../../utils/skillSorting";
+
+const SKILLS_PER_PAGE = 15;
 
 export default function SkillsTable({
   skills,
@@ -18,11 +21,20 @@ export default function SkillsTable({
   emptyMessage = "Er zijn nog geen vaardigheden. Voeg je eerste skill toe.",
 }) {
   const [sorts, setSorts] = useState([{ column: "name", direction: "ascending" }]);
+  const [currentPage, setCurrentPage] = useState(1);
   const employeeCounts = providedEmployeeCounts ?? new Map(skills.map((skill) => [
     skill.id,
     employees.filter((employee) => employee.skills?.includes(skill.id)).length,
   ]));
   const sortedSkills = sortSkills(skills, employeeCounts, sorts);
+  const totalPages = Math.max(1, Math.ceil(sortedSkills.length / SKILLS_PER_PAGE));
+  const page = Math.min(currentPage, totalPages);
+  const startIndex = (page - 1) * SKILLS_PER_PAGE;
+  const endIndex = Math.min(startIndex + SKILLS_PER_PAGE, sortedSkills.length);
+  const pageSkills = sortedSkills.slice(startIndex, endIndex);
+
+  if (currentPage > totalPages) setCurrentPage(totalPages);
+
   const certificatesBySkill = new Map();
   for (const certificate of [...(certificates ?? [])].sort((first, second) => first.name.localeCompare(second.name, "nl"))) {
     const skillIds = new Set((certificate.linkedSkills ?? []).map(({ id }) => String(id)));
@@ -36,6 +48,12 @@ export default function SkillsTable({
 
   const handleSort = (column) => {
     setSorts((current) => updateSkillSort(current, column));
+    setCurrentPage(1);
+  };
+
+  const handleCategoryChange = (category) => {
+    onCategoryChange(category);
+    setCurrentPage(1);
   };
 
   const sortArrow = (sort) => sort
@@ -80,7 +98,7 @@ export default function SkillsTable({
                   skills={allSkills}
                   categories={categories}
                   value={categoryFilter}
-                  onChange={onCategoryChange}
+                  onChange={handleCategoryChange}
                 />
               </th>
               <th
@@ -108,7 +126,7 @@ export default function SkillsTable({
             </tr>
           </thead>
           <tbody>
-            {sortedSkills.map((skill) => {
+            {pageSkills.map((skill) => {
               const linkedCertificates = certificatesBySkill.get(String(skill.id));
               return (
                 <tr key={skill.id}>
@@ -158,6 +176,11 @@ export default function SkillsTable({
         </table>
       </div>
       <p className="skills-sort-summary" role="status">{sortDescription}.</p>
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setCurrentPage}>
+          {pageSkills.length === 1 ? `Vaardigheid ${endIndex}` : `Vaardigheden ${startIndex + 1}–${endIndex}`}
+        </Pagination>
+      )}
     </>
   );
 }
