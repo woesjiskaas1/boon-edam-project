@@ -14,10 +14,10 @@ import "../styles/skills.css";
 import "../styles/certificates.css";
 
 const sortOptions = [
-  { value: "name:ascending", label: "Naam (A–Z)" },
-  { value: "name:descending", label: "Naam (Z–A)" },
-  { value: "employees:descending", label: "Meeste medewerkers" },
-  { value: "employees:ascending", label: "Minste medewerkers" },
+  { value: "name:ascending", label: "Naam (Oplopend)" },
+  { value: "name:descending", label: "Naam (Aflopend)" },
+  { value: "employees:descending", label: "Aantal medewerkers (Aflopend)" },
+  { value: "employees:ascending", label: "Aantal medewerkers (Oplopend)" },
 ];
 
 function Certificates({ certificates, employees = [], skills = [], isExample = false, notice, onSaveCertificate, onDeleteCertificate, onSaveAward, onImported }) {

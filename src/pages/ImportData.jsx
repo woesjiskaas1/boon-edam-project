@@ -5,8 +5,9 @@ import ImportColumnMapping from "../components/organisms/ImportColumnMapping";
 import ImportReview from "../components/organisms/ImportReview";
 import ImportResult from "../components/organisms/ImportResult";
 import importTypes from "../data/importTypes";
+import { downloadCsv } from "../utils/downloadCsv";
 import { readImportFile, MAX_ROWS } from "../utils/importParser";
-import { findHeaderRow, guessMapping, loadLearned, saveLearned } from "../utils/importMatching";
+import { findHeaderRow, guessMapping, guessNameOrder, loadLearned, saveLearned } from "../utils/importMatching";
 import "../styles/import.css";
 
 const STEPS = [
@@ -15,20 +16,6 @@ const STEPS = [
   { key: "review", label: "Controleren" },
   { key: "import", label: "Importeren" },
 ];
-
-// Een bestand downloaden dat in de browser is gemaakt (voorbeeld of foutrapport).
-// De "﻿" aan het begin zorgt dat Excel de é, ü enz. goed toont.
-function downloadCsv(fileName, rows) {
-  const text = rows
-    .map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(";"))
-    .join("\r\n");
-  const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 // "Method not allowed" betekent: de backend heeft deze route (nog) niet.
 // Dat zeggen we in gewone taal, zodat je weet dat het niet aan je bestand ligt.
@@ -72,16 +59,10 @@ function ImportData({ type, context, onImportRow, notice, onCancel, preset, embe
   // Kopregel, kolommen en naamvolgorde raden voor de rijen van één tabblad.
   const computeStart = (sheetRows) => {
     const header = findHeaderRow(sheetRows, aliases);
-    // Is het grootste deel van de rijen Chinees? Dan staan namen in Latijnse
-    // letters ("Wang Fang") waarschijnlijk ook met de achternaam eerst.
-    // Eén Chinese naam tussen Europese namen verandert niets: Chinese tekens
-    // zonder spatie ("张伟") splitst splitFullName altijd goed.
-    const sample = sheetRows.slice(header + 1, header + 51);
-    const chineseRows = sample.filter((row) => row.some((cell) => /[\u3400-\u9fff]/.test(cell))).length;
     return {
       header,
       mapping: guessMapping(sheetRows[header] ?? [], aliases, config.multiFields),
-      nameOrder: sample.length > 0 && chineseRows / sample.length > 0.5 ? "last-first" : "first-last",
+      nameOrder: guessNameOrder(sheetRows, header),
     };
   };
   // Met een preset weten we het tabblad al: meteen beginnen bij stap 2.

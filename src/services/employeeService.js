@@ -143,40 +143,49 @@ export async function createEmployee(formData) {
     location: formData.location || null,
   });
 
-  const employeeId = row.employee_id;
+  const employee = fromDatabase(row);
+  const employeeId = employee.databaseId;
+  const assignedRoleIds = new Set();
+  let assignedSkillIds = new Set();
 
-  // 2. De rollen. Elk antwoord is de lijst skills die de medewerker nu heeft.
-  let currentSkills = [];
-  for (const roleId of formData.roleIds) {
-    currentSkills = await sendJson("POST", `${API_URL}/employees/${employeeId}/job-roles`, {
-      job_role_id: roleId,
-    });
-  }
-  const currentSkillIds = currentSkills.map((skill) => skill.skill_id);
-
-  // 3. Gekozen skills die er nog niet bij staan: toevoegen.
-  for (const skillId of formData.skillIds) {
-    if (!currentSkillIds.includes(skillId)) {
-      await sendJson("POST", `${API_URL}/employees/${employeeId}/skills`, {
-        skill_id: skillId,
+  try {
+    // 2. De rollen. Elk antwoord is de lijst skills die de medewerker nu heeft.
+    for (const roleId of formData.roleIds) {
+      const currentSkills = await sendJson("POST", `${API_URL}/employees/${employeeId}/job-roles`, {
+        job_role_id: roleId,
       });
+      assignedRoleIds.add(roleId);
+      assignedSkillIds = new Set(currentSkills.map((skill) => skill.skill_id));
     }
-  }
 
-  // 4. Skills die de backend kopieerde, maar die de gebruiker niet wil: weghalen.
-  for (const skillId of currentSkillIds) {
-    if (!formData.skillIds.includes(skillId)) {
-      const response = await fetch(`${API_URL}/employees/${employeeId}/skills/${skillId}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error("Een skill kon niet worden weggehaald.");
+    // 3. Gekozen skills die er nog niet bij staan: toevoegen.
+    for (const skillId of formData.skillIds) {
+      if (!assignedSkillIds.has(skillId)) {
+        await sendJson("POST", `${API_URL}/employees/${employeeId}/skills`, { skill_id: skillId });
+        assignedSkillIds.add(skillId);
       }
     }
+
+    // 4. Skills die de backend kopieerde, maar die de gebruiker niet wil: weghalen.
+    for (const skillId of assignedSkillIds) {
+      if (!formData.skillIds.includes(skillId)) {
+        const response = await fetch(`${API_URL}/employees/${employeeId}/skills/${skillId}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) throw new Error("Een skill kon niet worden weggehaald.");
+        assignedSkillIds.delete(skillId);
+      }
+    }
+  } catch (error) {
+    error.importedEmployee = {
+      ...employee,
+      roleIds: [...assignedRoleIds],
+      skills: [...assignedSkillIds],
+    };
+    throw error;
   }
 
-  return fromDatabase(row);
+  return employee;
 }
 
 // DELETE: verwijdert de medewerker en de bijbehorende databasegegevens.

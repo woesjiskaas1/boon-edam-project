@@ -58,8 +58,8 @@ export default function CertificateExpiryOverview({ certificates, employees, isE
         <label>
           Vervaldatum sorteren
           <Select value={sortDirection} onChange={(event) => setSortDirection(event.target.value)}>
-            <option value="ascending">Vroegste eerst</option>
-            <option value="descending">Laatste eerst</option>
+            <option value="ascending">Oplopend</option>
+            <option value="descending">Aflopend</option>
           </Select>
         </label>
       </div>

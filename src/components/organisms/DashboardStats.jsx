@@ -2,27 +2,27 @@ import { Link } from "react-router";
 
 export default function DashboardStats({ employeeCount, roleCount, countryCount, withLinks = false }) {
   const stats = [
-    { to: "/medewerkers", icon: "♙", label: "Medewerkers met rol", value: employeeCount },
-    { to: "/rollen", icon: "▤", label: "Rollen in gebruik", value: roleCount },
-    { to: "/instellingen/landen-en-vestigingen", icon: "◎", label: "Landen", value: countryCount },
+    { icon: "♙", label: "Medewerkers met rol", value: employeeCount, to: "/medewerkers" },
+    { icon: "▤", label: "Rollen in gebruik", value: roleCount, to: "/rollen" },
+    { icon: "◎", label: "Landen", value: countryCount },
   ];
 
   return (
     <div className="dashboard-stats" aria-label="Teamstatistieken">
-      {stats.map(({ to, icon, label, value }) => {
-        const content = (
-          <>
+      {stats.map(({ icon, label, value, to }) => {
+        const href = withLinks ? to : undefined;
+        const Tile = href ? Link : "article";
+
+        return (
+          <Tile className={`dashboard-stat${href ? " dashboard-stat-link" : ""}`} to={href} key={label}>
             <span className="dashboard-stat-icon" aria-hidden="true">{icon}</span>
             <div>
               <p className="dashboard-stat-label">{label}</p>
               <p className="dashboard-stat-value">{value ?? "—"}</p>
             </div>
-            {withLinks && <span className="dashboard-stat-arrow" aria-hidden="true">→</span>}
-          </>
+            {href && <span className="dashboard-stat-arrow" aria-hidden="true">→</span>}
+          </Tile>
         );
-        return withLinks
-          ? <Link className="dashboard-stat dashboard-stat-link" to={to} key={label} aria-label={`${label} openen`}>{content}</Link>
-          : <article className="dashboard-stat" key={label}>{content}</article>;
       })}
     </div>
   );

@@ -89,9 +89,34 @@ rol, verbruikt de uitnodiging en logt je meteen in.
 
 ### Medewerkers
 
-Open **Medewerkers** en klik op een naam voor de gegevens van die medewerker.
-Het overzicht bevat maximaal 50 medewerkers per pagina. Op de detailpagina
-zie je onder meer het medewerkersnummer, land, vestiging, rollen en e-mailadres.
+Klik op de tegel **Medewerkers met rol** om het overzicht te openen. Boven de
+tabel staan het aantal medewerkers met rol, het aantal rollen in gebruik en het
+aantal landen. Het overzicht bevat maximaal 50 medewerkers per pagina. Filter
+op rol en vestiging of sorteer oplopend en aflopend op naam, rol of vestiging.
+Klik op een naam voor de gegevens van die medewerker.
+
+#### Zoeken testen met fictieve medewerkers
+
+Zoek op naam, medewerkersnummer, rol, e-mailadres, land of vestiging. De
+zoekopdracht houdt geen rekening met hoofdletters of accenten. Alle zoektermen
+moeten bij dezelfde medewerker passen. Het reguliere overzicht toont medewerkers
+met een rol.
+
+Gebruik de [fictieve API-antwoorden](tests/fixtures/employee-directory.json) om
+de onderstaande voorbeelden te controleren. De automatische test draait zonder
+database met `node --test tests/employeeDirectory.test.js`.
+
+| Zoekterm | Verwacht resultaat |
+| --- | --- |
+| `zoe van daalen` of `testcontact@example.com` | Zoë van Daalen (`EMP9001`) |
+| `emp9002` of `belgie` | Mathis Vermeulen (`EMP9002`) |
+| `project manager` | Zoë van Daalen en Léon Meunier (`EMP9003`) |
+| `garges-les-gonesse` | Léon Meunier |
+| `support herentals` | Mathis Vermeulen |
+| `zoe herentals` of `EMP9999` | Geen treffers |
+| `EMP9004` | Geen treffers in het reguliere overzicht. **Medewerkers zonder rol** toont Sam Rolwacht. |
+
+#### Medewerker toevoegen
 
 Kies **Medewerker toevoegen** om een medewerker op te slaan. Vul voornaam,
 achternaam, e-mailadres en land in en kies minstens één rol. Tussenvoegsel
@@ -183,7 +208,8 @@ de database. Geïmporteerde typen blijven na verversen beschikbaar.
 | `/login` | Inloggen met een demoaccount. |
 | `/registreren` | Een demoaccount maken met een bestaande uitnodiging. |
 | `/` | Dashboard met begroeting, teamstatistieken, medewerkers en snelkoppelingen. |
-| `/medewerkers` | Overzicht met naam, medewerkersnummer, rol en land. |
+| `/medewerkers` | Dashboard met tellingen en een doorzoekbaar medewerkersoverzicht. |
+| `/medewerkers/zonder-rol` | Overzicht van medewerkers die nog een rol nodig hebben. |
 | `/medewerkers/toevoegen` | Formulier dat de medewerker, rollen en skills opslaat via de API. |
 | `/medewerkers/importeren` | Voorbereide pagina voor CSV- of Excel-import. Importeren is nog niet beschikbaar. |
 | `/medewerkers/:employeeId` | Detailpagina op basis van het zichtbare medewerkersnummer. |

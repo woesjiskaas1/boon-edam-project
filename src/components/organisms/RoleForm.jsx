@@ -26,28 +26,17 @@ export default function RoleForm({
 
   return (
     <form className="add-employee-form" onSubmit={onSubmit} noValidate>
-      <h2 className="form-section-title">Naam</h2>
+      <h2 className="form-section-title">Rolgegevens</h2>
       <div className="form-stack">
         {isEsco ? (
-          <>
-            <div className="form-field">
-              ESCO-naam (kan niet worden aangepast)
-              <div className="esco-locked">
-                <span className="esco-tag">ESCO</span>
-                {escoOccupation.title}
-                {escoOccupation.code && <small>code {escoOccupation.code}</small>}
-              </div>
+          <div className="form-field">
+            ESCO-naam
+            <div className="esco-locked">
+              <span className="esco-tag">ESCO</span>
+              {escoOccupation.title}
+              {escoOccupation.code && <small>code {escoOccupation.code}</small>}
             </div>
-            <FormField
-              label="Boon Edam-naam (optioneel)"
-              value={name}
-              onChange={(event) => onNameChange(event.target.value)}
-              placeholder="Laat leeg om de ESCO-naam te gebruiken"
-            />
-            <span className="form-hint">
-              Deze naam zien collega's in het portaal. De ESCO-naam staat er altijd klein boven.
-            </span>
-          </>
+          </div>
         ) : (
           <>
             <p className="esco-own-note">
@@ -65,11 +54,20 @@ export default function RoleForm({
 
         <FormField
           control="textarea"
-          label="Omschrijving (optioneel)"
+          label={isEsco ? "Omschrijving uit ESCO (bewerkbaar)" : "Omschrijving (optioneel)"}
           value={description}
           onChange={(event) => onDescriptionChange(event.target.value)}
           rows={3}
         />
+
+        {isEsco && (
+          <FormField
+            label="Boon Edam-naam (optioneel)"
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+            placeholder="Laat leeg om de ESCO-naam te gebruiken"
+          />
+        )}
       </div>
 
       <h2 className="form-section-title">Standaard skills</h2>
