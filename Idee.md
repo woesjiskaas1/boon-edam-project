@@ -10,6 +10,7 @@ Een veiliger en uitgebreider inlogsysteem, waarbij wachtwoorden met behulp van h
 
 ## 3. Teambeheer en toegangsrechten
 Een systeem waarmee managers aan specifieke teams gekoppeld kunnen worden. Hierdoor krijgt iedere manager alleen toegang tot de medewerkers binnen zijn of haar eigen team.
+Ook kunnen limiteren wat de medewerkers kunnen doen (dus niet hun eigen skills kunnen aanpassen, of juist wel)
 
 Bijvoorbeeld:
 - Manager 1 heeft alleen toegang tot team 1.
@@ -24,3 +25,4 @@ Naast het aanmaken en beheren van rollen zou het ook mogelijk moeten zijn om bes
 
 ## 6. Paginering bij Skills
 Het beperken van het aantal weergegeven skills tot maximaal 12 per pagina. Hierdoor blijft het overzichtelijker en wordt de Skills-pagina minder druk wanneer er veel skills zijn toegevoegd.
+
