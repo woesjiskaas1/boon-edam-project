@@ -15,6 +15,8 @@ const LANGUAGES = ["nl", "en", "de", "fr", "es", "it", "pt", "pl", "sv", "nb", "
 // Codes die geen echt land zijn (EU, VN, testcodes) of niet meer bestaan.
 const NOT_A_COUNTRY = new Set([
   "EU", "EZ", "UN", "UK", "QO", "XA", "XB", "ZZ", "AN", "BU", "CS", "DD", "FX", "NT", "SU", "TP", "YD", "YU", "ZR", "QU",
+  // Deprecated or special-purpose CLDR region codes that duplicate real countries.
+  "AC", "CP", "CQ", "DG", "DY", "EA", "HV", "IC", "NH", "RH", "TA", "VD", "XK",
 ]);
 
 let cache = null;

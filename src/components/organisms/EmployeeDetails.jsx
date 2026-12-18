@@ -1,4 +1,5 @@
 import Avatar from "../atoms/Avatar";
+import Button from "../atoms/Button";
 import CountryLabel from "../molecules/CountryLabel";
 import "../../styles/employee.css";
 
@@ -6,7 +7,7 @@ import "../../styles/employee.css";
 // - editForm: als je aan het bewerken bent, staat dit formulier op de plek
 //   van de kaart "Gegevens".
 // - children: de andere kaarten (rollen, gap-analyse, skills).
-export default function EmployeeDetails({ employee, editForm, children }) {
+export default function EmployeeDetails({ employee, onEdit, editForm, children }) {
   return (
     <>
       <div className="employee-summary">
@@ -24,7 +25,10 @@ export default function EmployeeDetails({ employee, editForm, children }) {
       <div className="employee-details-grid">
         {editForm ?? (
           <section className="employee-detail-card" aria-labelledby="employee-personal-title">
-            <h2 id="employee-personal-title">Gegevens</h2>
+            <header className="employee-personal-header">
+              <h2 id="employee-personal-title">Persoonsgegevens</h2>
+              <Button variant="secondary" onClick={onEdit}>Persoonsgegevens bewerken</Button>
+            </header>
             <dl className="employee-fields">
               <div>
                 <dt>Naam</dt>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router";
 import PortalLayout from "./templates/PortalLayout";
 
 import Dashboard from "./pages/Dashboard";
@@ -13,7 +13,6 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import SkillsMatrix from "./pages/SkillsMatrix";
 import LocationSettings from "./pages/LocationSettings";
-import initialCountries from "./data/countries";
 import initialLocations from "./data/locations";
 import Skills from "./pages/Skills";
 import Certificates from "./pages/Certificates";
@@ -36,7 +35,7 @@ import {
   ensureLocation,
   deleteLocation,
 } from "./services/locationService";
-import { findCountryCode } from "./utils/worldCountries";
+import { allCountries, findCountryCode } from "./utils/worldCountries";
 
 import {
   getEmployees,
@@ -65,6 +64,11 @@ import {
   updatePortalUser,
   writePortalRegistry,
 } from "./services/portalAccounts";
+import {
+  createPortalInvitation,
+  deletePortalInvitation,
+  getPortalInvitations,
+} from "./services/portalInvitationService";
 
 
 
@@ -74,13 +78,20 @@ const portalSessionKey = "boon-edam.portal-session";
 
 function readSessionUser() {
   try {
-    const user = JSON.parse(window.sessionStorage.getItem(portalSessionKey));
+    const saved = window.localStorage.getItem(portalSessionKey) ?? window.sessionStorage.getItem(portalSessionKey);
+    const user = JSON.parse(saved);
     if (
-      Number.isInteger(user?.id) &&
+      (Number.isInteger(user?.id) || /^db-\d+$/.test(user?.id ?? "")) &&
       typeof user.name === "string" &&
       typeof user.email === "string" &&
       typeof user.accessRoleId === "string"
     ) {
+      try {
+        window.localStorage.setItem(portalSessionKey, JSON.stringify(user));
+        window.sessionStorage.removeItem(portalSessionKey);
+      } catch {
+        // Keep a valid session even when persistent browser storage is blocked.
+      }
       return user;
     }
   } catch {
@@ -92,8 +103,10 @@ function readSessionUser() {
 function writeSessionUser(user) {
   try {
     if (user) {
-      window.sessionStorage.setItem(portalSessionKey, JSON.stringify(user));
+      window.localStorage.setItem(portalSessionKey, JSON.stringify(user));
+      window.sessionStorage.removeItem(portalSessionKey);
     } else {
+      window.localStorage.removeItem(portalSessionKey);
       window.sessionStorage.removeItem(portalSessionKey);
     }
   } catch {
@@ -109,12 +122,13 @@ function App() {
   const currentUser = signedInAccount ? getPortalProfile(signedInAccount) : sessionUser;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [employees, setEmployees] = useState([]);
+  const [employeesStatus, setEmployeesStatus] = useState("loading");
   const [employeesError, setEmployeesError] = useState("");
   const [jobRoles, setJobRoles] = useState([]);
   const [skills, setSkills] = useState([]);
   const [certificates, setCertificates] = useState([]);
   // Landen en vestigingen: eerst de vaste lijsten, daarna (als het lukt) uit de database.
-  const [countries, setCountries] = useState(initialCountries);
+  const [countries, setCountries] = useState(allCountries);
   const [locations, setLocations] = useState(initialLocations);
   // Staan landen en vestigingen in de database? Zo niet (de route bestaat nog
   // niet), dan werkt dat onderdeel alleen in de state, zoals eerst.
@@ -123,12 +137,31 @@ function App() {
   const [usesExampleCertificates, setUsesExampleCertificates] = useState(false);
   // Met navigate ga je in de code naar een andere URL.
   const navigate = useNavigate();
+  const { state: routeState } = useLocation();
 
   // Haalt de medewerkers één keer op uit de database, als de app start.
   useEffect(() => {
+    getPortalInvitations()
+      .then((savedInvitations) => {
+        setPortalRegistry((current) => {
+          const byEmail = new Map(current.invitations.map((item) => [item.email.toLowerCase(), item]));
+          savedInvitations.forEach((item) => byEmail.set(item.email.toLowerCase(), item));
+          const next = { ...current, invitations: [...byEmail.values()] };
+          writePortalRegistry(next);
+          return next;
+        });
+      })
+      .catch(() => {});
+
     getEmployees()
-      .then((loadedEmployees) => setEmployees(loadedEmployees))
-      .catch((error) => setEmployeesError(error.message));
+      .then((loadedEmployees) => {
+        setEmployees(loadedEmployees);
+        setEmployeesStatus("ready");
+      })
+      .catch((error) => {
+        setEmployeesError(error.message);
+        setEmployeesStatus("error");
+      });
 
     // Ook de rollen en skills komen nu uit de database.
     getJobRoles()
@@ -161,7 +194,6 @@ function App() {
         setCertificatesNotice(`De certificaten konden niet worden opgehaald. ${exampleNotice}`);
       });
   }, []);
-
 
   // Skill toevoegen of bewerken (Skills-pagina van Senn), opgeslagen in de database.
   const handleSaveSkill = async (skill) => {
@@ -346,10 +378,10 @@ function App() {
   // Id voor een vestiging die alleen in de state staat, bijv. "spanje-madrid".
   const localLocationId = (country, name) => `${country}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-  const handleAddCountry = async (name) => {
+  const handleAddCountry = async (name, countryCode = "") => {
     try {
       // De landcode zoeken we op: "Spanje" -> "es" (zie utils/worldCountries.js).
-      const code = findCountryCode(name).toLowerCase();
+      const code = (countryCode || findCountryCode(name)).toLowerCase();
       const saved = await tryDatabase(() => ensureCountry({ name, code }));
       addCountryToState(saved ?? { code, name });
     } catch (error) {
@@ -530,8 +562,21 @@ function App() {
 
   const handleRegister = async (formData) => {
     const { registry, user } = await registerPortalUser(portalRegistry, formData);
+    const invitation = portalRegistry.invitations.find(
+      (item) => item.email.toLowerCase() === user.email.toLowerCase()
+    );
+    if (invitation?.id) await deletePortalInvitation(invitation.id);
     savePortalRegistry(registry);
     startPortalSession(user);
+  };
+
+  const handleInviteUser = async (details) => {
+    const nextRegistry = invitePortalUser(portalRegistry, currentUser, details);
+    const savedInvitation = await createPortalInvitation(details);
+    const invitations = nextRegistry.invitations.map((item) =>
+      item.email.toLowerCase() === savedInvitation.email.toLowerCase() ? savedInvitation : item
+    );
+    savePortalRegistry({ ...nextRegistry, invitations });
   };
 
   // Uitloggen: niemand is meer ingelogd, terug naar het inlogscherm.
@@ -587,16 +632,32 @@ function App() {
           <Routes>
             <Route
               path="/"
-              element={<Dashboard currentUser={currentUser} employees={employees} />}
+              element={<Dashboard currentUser={currentUser} employees={employees} employeesStatus={employeesStatus} />}
             />
             <Route
               path="/medewerkers"
               element={
                 <Employees
+                  key="with-role"
                   employees={employees}
+                  jobRoles={jobRoles}
+                  status={employeesStatus}
                   onAddEmployee={() => navigate("/medewerkers/toevoegen")}
                   onImportEmployees={() => navigate("/medewerkers/importeren")}
                   onSelectEmployee={(employeeId) => navigate(`/medewerkers/${employeeId}`)}
+                />
+              }
+            />
+            <Route
+              path="/medewerkers/zonder-rol"
+              element={
+                <Employees
+                  key="without-role"
+                  employees={employees}
+                  jobRoles={jobRoles}
+                  status={employeesStatus}
+                  withoutRole
+                  onSelectEmployee={(employeeId) => navigate(`/medewerkers/${employeeId}`, { state: { fromWithoutRole: true } })}
                 />
               }
             />
@@ -642,7 +703,7 @@ function App() {
                   jobRoles={jobRoles}
                   countries={countries}
                   locations={locations}
-                  onBack={() => navigate("/medewerkers")}
+                  onBack={() => navigate(routeState?.fromWithoutRole ? "/medewerkers/zonder-rol" : "/medewerkers")}
                   onUpdate={handleUpdateEmployee}
                   onDelete={handleDeleteEmployee}
                   onAddRole={handleAddEmployeeToRole}
@@ -750,7 +811,7 @@ function App() {
                   currentUser={currentUser}
                   portalUsers={signedInAccount ? portalUsers : [...portalUsers, currentUser]}
                   invitations={invitations}
-                  onInviteUser={(details) => savePortalRegistry(invitePortalUser(portalRegistry, currentUser, details))}
+                  onInviteUser={handleInviteUser}
                   onUpdateUser={(userId, details) => savePortalRegistry(updatePortalUser(portalRegistry, currentUser, userId, details))}
                   onOpenLocations={() => navigate("/instellingen/landen-en-vestigingen")}
                 />

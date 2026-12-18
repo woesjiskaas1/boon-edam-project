@@ -2,6 +2,7 @@ import { useState } from "react";
 import NoDatabaseBadge from "../components/atoms/NoDatabaseBadge";
 import CountryLabel from "../components/molecules/CountryLabel";
 import ConfirmDialog from "../components/organisms/ConfirmDialog";
+import { findCountryCode } from "../utils/worldCountries";
 import "../styles/location-settings.css";
 
 // Instellingen > Landen en vestigingen.
@@ -22,6 +23,8 @@ function LocationSettings({
   onBack,
 }) {
   const [newCountry, setNewCountry] = useState("");
+  const [newCountryCode, setNewCountryCode] = useState("");
+  const [countrySearch, setCountrySearch] = useState("");
   const [countryError, setCountryError] = useState("");
   // Het land waarvan je de vestigingen bekijkt (rechts / onder).
   const [selectedCountry, setSelectedCountry] = useState(countries[0]?.name ?? "");
@@ -43,6 +46,10 @@ function LocationSettings({
 
   // Landen op alfabet, zodat je ze snel terugvindt.
   const sortedCountries = [...countries].sort((a, b) => a.name.localeCompare(b.name, "nl"));
+  const visibleCountries = sortedCountries.filter((country) => {
+    const query = countrySearch.trim().toLocaleLowerCase("nl");
+    return !query || country.name.toLocaleLowerCase("nl").includes(query) || country.code?.toLocaleLowerCase("nl").includes(query);
+  });
   const countryLocations = locations
     .filter((location) => location.country === selectedCountry)
     .sort((a, b) => a.name.localeCompare(b.name, "nl"));
@@ -59,8 +66,18 @@ function LocationSettings({
       setCountryError(`"${name}" bestaat al.`);
       return;
     }
-    onAddCountry(name);
+    const code = newCountryCode.trim().toLowerCase();
+    if (!/^[a-z]{2}$/.test(code)) {
+      setCountryError("Vul een landcode van precies twee letters in, bijvoorbeeld ES.");
+      return;
+    }
+    if (countries.some((country) => country.code?.toLowerCase() === code && country.name.toLowerCase() !== name.toLowerCase())) {
+      setCountryError(`De landcode ${code.toUpperCase()} is al in gebruik.`);
+      return;
+    }
+    onAddCountry(name, code);
     setNewCountry("");
+    setNewCountryCode("");
     setCountryError("");
     setSelectedCountry(name);
   };
@@ -124,20 +141,44 @@ function LocationSettings({
         <section className="content-card" aria-labelledby="countries-title">
           <h2 id="countries-title">Landen ({countries.length})</h2>
 
-          <form className="locations-add" onSubmit={handleAddCountry} noValidate>
+          <form className="locations-add locations-country-add" onSubmit={handleAddCountry} noValidate>
             <input
               className="roles-search"
               value={newCountry}
-              onChange={(event) => setNewCountry(event.target.value)}
+              onChange={(event) => {
+                const name = event.target.value;
+                setNewCountry(name);
+                setNewCountryCode(findCountryCode(name).toLowerCase());
+              }}
               placeholder="Nieuw land, bijv. Spanje"
               aria-label="Naam van het nieuwe land"
+            />
+            <input
+              className="roles-search locations-country-code"
+              value={newCountryCode}
+              onChange={(event) => setNewCountryCode(event.target.value.replace(/[^a-z]/gi, "").slice(0, 2).toLowerCase())}
+              placeholder="Code"
+              aria-label="Landcode van twee letters"
+              autoComplete="off"
+              maxLength={2}
+              pattern="[A-Za-z]{2}"
+              title="Vul precies twee letters in, bijvoorbeeld ES."
             />
             <button type="submit" className="primary-button">+ Land</button>
           </form>
           {countryError && <p className="form-error" role="alert">{countryError}</p>}
 
+          <input
+            className="roles-search locations-country-search"
+            type="search"
+            value={countrySearch}
+            onChange={(event) => setCountrySearch(event.target.value)}
+            placeholder="Zoek een land…"
+            aria-label="Landen zoeken op naam of landcode"
+          />
+
           <ul className="locations-list">
-            {sortedCountries.map((country) => {
+            {visibleCountries.map((country) => {
               const locationCount = countLocations(country.name);
               const employeeCount = countEmployeesInCountry(country.name);
               const isSelected = country.name === selectedCountry;
@@ -166,6 +207,9 @@ function LocationSettings({
                 </li>
               );
             })}
+            {visibleCountries.length === 0 && (
+              <li className="locations-empty" role="status">Geen landen gevonden.</li>
+            )}
           </ul>
         </section>
 

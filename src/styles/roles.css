@@ -145,6 +145,11 @@
 
 /* ---------- Detailpagina van een rol ---------- */
 
+.role-page-description {
+  max-width: 75ch;
+  font-size: 14px;
+}
+
 /* De cijfers. Telefoon: onder elkaar, vanaf tablet naast elkaar. */
 .role-stats {
   display: grid;

@@ -29,6 +29,22 @@
   white-space: nowrap;
 }
 
+.locations-country-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px auto;
+}
+
+.locations-country-code {
+  min-width: 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.locations-country-search {
+  width: 100%;
+  margin-top: 8px;
+}
+
 /* De lijst met landen of vestigingen. */
 .locations-list {
   margin: 12px 0 0;

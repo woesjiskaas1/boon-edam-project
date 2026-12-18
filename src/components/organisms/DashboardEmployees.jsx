@@ -1,6 +1,12 @@
 import { Link } from "react-router";
 
-export default function DashboardEmployees({ employees }) {
+export default function DashboardEmployees({ employees, status }) {
+  const emptyMessage = {
+    loading: "Medewerkers laden…",
+    error: "Het medewerkersoverzicht is niet beschikbaar.",
+    ready: "Er zijn nog geen medewerkers met een rol.",
+  }[status];
+
   return (
     <section className="dashboard-panel">
       <div className="dashboard-panel-heading">
@@ -37,10 +43,12 @@ export default function DashboardEmployees({ employees }) {
         </ul>
       ) : (
         <div className="dashboard-empty-state">
-          <p>Er zijn nog geen medewerkers toegevoegd.</p>
-          <Link className="dashboard-text-link" to="/medewerkers/toevoegen">
-            Voeg de eerste medewerker toe <span aria-hidden="true">→</span>
-          </Link>
+          <p role="status">{emptyMessage}</p>
+          {status === "ready" && (
+            <Link className="dashboard-text-link" to="/medewerkers/toevoegen">
+              Medewerker toevoegen <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </div>
       )}
     </section>

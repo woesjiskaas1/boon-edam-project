@@ -1,7 +1,7 @@
 import Button from "../atoms/Button";
 import CountryLabel from "../molecules/CountryLabel";
 
-export default function EmployeesTable({ employees, onSelectEmployee }) {
+export default function EmployeesTable({ employees, withoutRole = false, onSelectEmployee }) {
   return (
     <div className="employees-table-container">
       <table className="employees-table">
@@ -9,7 +9,7 @@ export default function EmployeesTable({ employees, onSelectEmployee }) {
           <tr>
             <th>Naam</th>
             <th>Medewerkers ID</th>
-            <th>Rol</th>
+            {!withoutRole && <th>Rol</th>}
             <th>Land</th>
           </tr>
         </thead>
@@ -28,18 +28,18 @@ export default function EmployeesTable({ employees, onSelectEmployee }) {
                 </Button>
               </td>
               <td>{employee.id}</td>
-              <td>
+              {!withoutRole && <td>
                 <span className="employee-role">
                   {employee.role}
                 </span>
-              </td>
+              </td>}
               <td><CountryLabel country={employee.country} /></td>
             </tr>
           ))}
 
           {employees.length === 0 && (
             <tr>
-              <td colSpan="4">
+              <td colSpan={withoutRole ? "3" : "4"}>
                 Er zijn nog geen medewerkers beschikbaar.
               </td>
             </tr>

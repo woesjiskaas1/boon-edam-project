@@ -11,21 +11,39 @@ class db {
 
   public function connect() {
     $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
-    $host = getenv('BOON_EDAM_DB_HOST') ?: $this->dbhost;
-    $port = getenv('BOON_EDAM_DB_PORT') ?: '3306';
-    $server = new PDO(
-      "mysql:host=$host;port=$port;charset=utf8mb4",
-      $this->dbuser,
-      $this->dbpass,
-      $options
-    );
-    $database = str_replace('`', '``', $this->dbname);
-    $server->exec("CREATE DATABASE IF NOT EXISTS `$database`");
+    $configPath = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR . 'db-config.php';
+    $dbConfig = [];
+    if (is_file($configPath)) {
+      $loadedConfig = require $configPath;
+      if (!is_array($loadedConfig) || !isset($loadedConfig['host'], $loadedConfig['name'], $loadedConfig['user'], $loadedConfig['pass'])) {
+        throw new RuntimeException('Invalid hosting database configuration.');
+      }
+      $dbConfig = $loadedConfig;
+    }
+
+    $host = getenv('BOON_EDAM_DB_HOST') ?: ($dbConfig['host'] ?? $this->dbhost);
+    $port = getenv('BOON_EDAM_DB_PORT') ?: ($dbConfig['port'] ?? '3306');
+    $name = $dbConfig['name'] ?? $this->dbname;
+    $user = $dbConfig['user'] ?? $this->dbuser;
+    $pass = $dbConfig['pass'] ?? $this->dbpass;
+
+    // Local XAMPP can create its default database; hosted DB users are usually
+    // restricted to a pre-created database and must connect directly to it.
+    if ($dbConfig === []) {
+      $server = new PDO(
+        "mysql:host=$host;port=$port;charset=utf8mb4",
+        $user,
+        $pass,
+        $options
+      );
+      $database = str_replace('`', '``', $name);
+      $server->exec("CREATE DATABASE IF NOT EXISTS `$database`");
+    }
 
     $dbConn = new PDO(
-      "mysql:host=$host;port=$port;dbname=$this->dbname;charset=utf8mb4",
-      $this->dbuser,
-      $this->dbpass,
+      "mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4",
+      $user,
+      $pass,
       $options
     );
     $schema = file_get_contents(__DIR__ . '/database.sql');
@@ -34,6 +52,11 @@ class db {
     }
     $seedStatements = [];
     foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
+      // The hosting account is already connected to its assigned database and
+      // does not have permission to create or switch databases.
+      if (preg_match('/^(CREATE DATABASE|USE)\b/i', $statement)) {
+        continue;
+      }
       if (preg_match('/^DROP\b/i', $statement)) {
         throw new RuntimeException('database.sql cannot contain DROP statements because it runs during API requests.');
       }
@@ -43,6 +66,40 @@ class db {
       }
 
       $dbConn->exec($statement);
+    }
+
+    // Keep a complete country and territory catalogue available to the API.
+    // INSERT IGNORE preserves user-created rows and IDs across requests.
+    $countrySeedPath = __DIR__ . '/world-countries.json';
+    $countrySeed = json_decode((string) file_get_contents($countrySeedPath), true, 512, JSON_THROW_ON_ERROR);
+    $countryCount = (int) $dbConn->query('SELECT COUNT(*) FROM country')->fetchColumn();
+    if ($countryCount < count($countrySeed)) {
+      $insertCountry = $dbConn->prepare('INSERT IGNORE INTO country (name, code) VALUES (?, ?)');
+      foreach ($countrySeed as $country) {
+        $insertCountry->execute([$country['name'], strtoupper($country['code'])]);
+      }
+    }
+
+    // Boon Edam offices, including the Edam head office, are locations linked
+    // to countries (not additional country records).
+    $officeLocations = [
+      ['AU', 'Sydney'], ['BE', 'Herentals'], ['CN', 'Beijing'], ['DE', 'Kaarst'],
+      ['FR', 'Garges-lès-Gonesse'], ['GB', 'Ashford'], ['HK', 'Kowloon'],
+      ['IE', 'Dublin'], ['IN', 'Navi Mumbai'], ['MY', 'Shah Alam'],
+      ['NL', 'Edam (hoofdkantoor)'], ['NO', 'Lysaker'], ['SE', 'Solna'],
+      ['AE', 'Dubai'], ['US', 'Raleigh (hoofdkantoor Amerika)'], ['US', 'Lillington (fabriek)'],
+    ];
+    $locationCount = (int) $dbConn->query('SELECT COUNT(*) FROM location')->fetchColumn();
+    if ($locationCount < count($officeLocations)) {
+      $findCountryId = $dbConn->prepare('SELECT country_id FROM country WHERE code = ?');
+      $insertLocation = $dbConn->prepare('INSERT IGNORE INTO location (country_id, name) VALUES (?, ?)');
+      foreach ($officeLocations as [$countryCode, $locationName]) {
+        $findCountryId->execute([$countryCode]);
+        $countryId = $findCountryId->fetchColumn();
+        if ($countryId !== false) {
+          $insertLocation->execute([$countryId, $locationName]);
+        }
+      }
     }
 
     $this->addMissingColumns($dbConn, 'certificate_type', [

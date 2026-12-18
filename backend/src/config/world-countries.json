@@ -1,0 +1,998 @@
+[
+  {
+    "code": "af",
+    "name": "Afghanistan"
+  },
+  {
+    "code": "ax",
+    "name": "Åland"
+  },
+  {
+    "code": "al",
+    "name": "Albanië"
+  },
+  {
+    "code": "dz",
+    "name": "Algerije"
+  },
+  {
+    "code": "as",
+    "name": "Amerikaans-Samoa"
+  },
+  {
+    "code": "vi",
+    "name": "Amerikaanse Maagdeneilanden"
+  },
+  {
+    "code": "ad",
+    "name": "Andorra"
+  },
+  {
+    "code": "ao",
+    "name": "Angola"
+  },
+  {
+    "code": "ai",
+    "name": "Anguilla"
+  },
+  {
+    "code": "aq",
+    "name": "Antarctica"
+  },
+  {
+    "code": "ag",
+    "name": "Antigua en Barbuda"
+  },
+  {
+    "code": "ar",
+    "name": "Argentinië"
+  },
+  {
+    "code": "am",
+    "name": "Armenië"
+  },
+  {
+    "code": "aw",
+    "name": "Aruba"
+  },
+  {
+    "code": "au",
+    "name": "Australië"
+  },
+  {
+    "code": "az",
+    "name": "Azerbeidzjan"
+  },
+  {
+    "code": "bs",
+    "name": "Bahama’s"
+  },
+  {
+    "code": "bh",
+    "name": "Bahrein"
+  },
+  {
+    "code": "bd",
+    "name": "Bangladesh"
+  },
+  {
+    "code": "bb",
+    "name": "Barbados"
+  },
+  {
+    "code": "by",
+    "name": "Belarus"
+  },
+  {
+    "code": "be",
+    "name": "België"
+  },
+  {
+    "code": "bz",
+    "name": "Belize"
+  },
+  {
+    "code": "bj",
+    "name": "Benin"
+  },
+  {
+    "code": "bm",
+    "name": "Bermuda"
+  },
+  {
+    "code": "bt",
+    "name": "Bhutan"
+  },
+  {
+    "code": "bo",
+    "name": "Bolivia"
+  },
+  {
+    "code": "ba",
+    "name": "Bosnië en Herzegovina"
+  },
+  {
+    "code": "bw",
+    "name": "Botswana"
+  },
+  {
+    "code": "bv",
+    "name": "Bouveteiland"
+  },
+  {
+    "code": "br",
+    "name": "Brazilië"
+  },
+  {
+    "code": "io",
+    "name": "Brits Indische Oceaanterritorium"
+  },
+  {
+    "code": "vg",
+    "name": "Britse Maagdeneilanden"
+  },
+  {
+    "code": "bn",
+    "name": "Brunei"
+  },
+  {
+    "code": "bg",
+    "name": "Bulgarije"
+  },
+  {
+    "code": "bf",
+    "name": "Burkina Faso"
+  },
+  {
+    "code": "bi",
+    "name": "Burundi"
+  },
+  {
+    "code": "kh",
+    "name": "Cambodja"
+  },
+  {
+    "code": "ca",
+    "name": "Canada"
+  },
+  {
+    "code": "bq",
+    "name": "Caribisch Nederland"
+  },
+  {
+    "code": "cf",
+    "name": "Centraal-Afrikaanse Republiek"
+  },
+  {
+    "code": "cl",
+    "name": "Chili"
+  },
+  {
+    "code": "cn",
+    "name": "China"
+  },
+  {
+    "code": "cx",
+    "name": "Christmaseiland"
+  },
+  {
+    "code": "cc",
+    "name": "Cocoseilanden"
+  },
+  {
+    "code": "co",
+    "name": "Colombia"
+  },
+  {
+    "code": "km",
+    "name": "Comoren"
+  },
+  {
+    "code": "cg",
+    "name": "Congo-Brazzaville"
+  },
+  {
+    "code": "cd",
+    "name": "Congo-Kinshasa"
+  },
+  {
+    "code": "ck",
+    "name": "Cookeilanden"
+  },
+  {
+    "code": "cr",
+    "name": "Costa Rica"
+  },
+  {
+    "code": "cu",
+    "name": "Cuba"
+  },
+  {
+    "code": "cw",
+    "name": "Curaçao"
+  },
+  {
+    "code": "cy",
+    "name": "Cyprus"
+  },
+  {
+    "code": "dk",
+    "name": "Denemarken"
+  },
+  {
+    "code": "dj",
+    "name": "Djibouti"
+  },
+  {
+    "code": "dm",
+    "name": "Dominica"
+  },
+  {
+    "code": "do",
+    "name": "Dominicaanse Republiek"
+  },
+  {
+    "code": "de",
+    "name": "Duitsland"
+  },
+  {
+    "code": "ec",
+    "name": "Ecuador"
+  },
+  {
+    "code": "eg",
+    "name": "Egypte"
+  },
+  {
+    "code": "sv",
+    "name": "El Salvador"
+  },
+  {
+    "code": "gq",
+    "name": "Equatoriaal-Guinea"
+  },
+  {
+    "code": "er",
+    "name": "Eritrea"
+  },
+  {
+    "code": "ee",
+    "name": "Estland"
+  },
+  {
+    "code": "sz",
+    "name": "Eswatini"
+  },
+  {
+    "code": "et",
+    "name": "Ethiopië"
+  },
+  {
+    "code": "fo",
+    "name": "Faeröer"
+  },
+  {
+    "code": "fk",
+    "name": "Falklandeilanden"
+  },
+  {
+    "code": "fj",
+    "name": "Fiji"
+  },
+  {
+    "code": "ph",
+    "name": "Filipijnen"
+  },
+  {
+    "code": "fi",
+    "name": "Finland"
+  },
+  {
+    "code": "fr",
+    "name": "Frankrijk"
+  },
+  {
+    "code": "gf",
+    "name": "Frans-Guyana"
+  },
+  {
+    "code": "pf",
+    "name": "Frans-Polynesië"
+  },
+  {
+    "code": "tf",
+    "name": "Franse Gebieden in de zuidelijke Indische Oceaan"
+  },
+  {
+    "code": "ga",
+    "name": "Gabon"
+  },
+  {
+    "code": "gm",
+    "name": "Gambia"
+  },
+  {
+    "code": "ge",
+    "name": "Georgië"
+  },
+  {
+    "code": "gh",
+    "name": "Ghana"
+  },
+  {
+    "code": "gi",
+    "name": "Gibraltar"
+  },
+  {
+    "code": "gd",
+    "name": "Grenada"
+  },
+  {
+    "code": "gr",
+    "name": "Griekenland"
+  },
+  {
+    "code": "gl",
+    "name": "Groenland"
+  },
+  {
+    "code": "gp",
+    "name": "Guadeloupe"
+  },
+  {
+    "code": "gu",
+    "name": "Guam"
+  },
+  {
+    "code": "gt",
+    "name": "Guatemala"
+  },
+  {
+    "code": "gg",
+    "name": "Guernsey"
+  },
+  {
+    "code": "gn",
+    "name": "Guinee"
+  },
+  {
+    "code": "gw",
+    "name": "Guinee-Bissau"
+  },
+  {
+    "code": "gy",
+    "name": "Guyana"
+  },
+  {
+    "code": "ht",
+    "name": "Haïti"
+  },
+  {
+    "code": "hm",
+    "name": "Heard en McDonaldeilanden"
+  },
+  {
+    "code": "hn",
+    "name": "Honduras"
+  },
+  {
+    "code": "hu",
+    "name": "Hongarije"
+  },
+  {
+    "code": "hk",
+    "name": "Hongkong SAR van China"
+  },
+  {
+    "code": "ie",
+    "name": "Ierland"
+  },
+  {
+    "code": "is",
+    "name": "IJsland"
+  },
+  {
+    "code": "in",
+    "name": "India"
+  },
+  {
+    "code": "id",
+    "name": "Indonesië"
+  },
+  {
+    "code": "iq",
+    "name": "Irak"
+  },
+  {
+    "code": "ir",
+    "name": "Iran"
+  },
+  {
+    "code": "im",
+    "name": "Isle of Man"
+  },
+  {
+    "code": "il",
+    "name": "Israël"
+  },
+  {
+    "code": "it",
+    "name": "Italië"
+  },
+  {
+    "code": "ci",
+    "name": "Ivoorkust"
+  },
+  {
+    "code": "jm",
+    "name": "Jamaica"
+  },
+  {
+    "code": "jp",
+    "name": "Japan"
+  },
+  {
+    "code": "ye",
+    "name": "Jemen"
+  },
+  {
+    "code": "je",
+    "name": "Jersey"
+  },
+  {
+    "code": "jo",
+    "name": "Jordanië"
+  },
+  {
+    "code": "ky",
+    "name": "Kaaimaneilanden"
+  },
+  {
+    "code": "cv",
+    "name": "Kaapverdië"
+  },
+  {
+    "code": "cm",
+    "name": "Kameroen"
+  },
+  {
+    "code": "kz",
+    "name": "Kazachstan"
+  },
+  {
+    "code": "ke",
+    "name": "Kenia"
+  },
+  {
+    "code": "kg",
+    "name": "Kirgizië"
+  },
+  {
+    "code": "ki",
+    "name": "Kiribati"
+  },
+  {
+    "code": "um",
+    "name": "Kleine afgelegen eilanden van de Verenigde Staten"
+  },
+  {
+    "code": "kw",
+    "name": "Koeweit"
+  },
+  {
+    "code": "hr",
+    "name": "Kroatië"
+  },
+  {
+    "code": "la",
+    "name": "Laos"
+  },
+  {
+    "code": "ls",
+    "name": "Lesotho"
+  },
+  {
+    "code": "lv",
+    "name": "Letland"
+  },
+  {
+    "code": "lb",
+    "name": "Libanon"
+  },
+  {
+    "code": "lr",
+    "name": "Liberia"
+  },
+  {
+    "code": "ly",
+    "name": "Libië"
+  },
+  {
+    "code": "li",
+    "name": "Liechtenstein"
+  },
+  {
+    "code": "lt",
+    "name": "Litouwen"
+  },
+  {
+    "code": "lu",
+    "name": "Luxemburg"
+  },
+  {
+    "code": "mo",
+    "name": "Macau SAR van China"
+  },
+  {
+    "code": "mg",
+    "name": "Madagaskar"
+  },
+  {
+    "code": "mw",
+    "name": "Malawi"
+  },
+  {
+    "code": "mv",
+    "name": "Maldiven"
+  },
+  {
+    "code": "my",
+    "name": "Maleisië"
+  },
+  {
+    "code": "ml",
+    "name": "Mali"
+  },
+  {
+    "code": "mt",
+    "name": "Malta"
+  },
+  {
+    "code": "ma",
+    "name": "Marokko"
+  },
+  {
+    "code": "mh",
+    "name": "Marshalleilanden"
+  },
+  {
+    "code": "mq",
+    "name": "Martinique"
+  },
+  {
+    "code": "mr",
+    "name": "Mauritanië"
+  },
+  {
+    "code": "mu",
+    "name": "Mauritius"
+  },
+  {
+    "code": "yt",
+    "name": "Mayotte"
+  },
+  {
+    "code": "mx",
+    "name": "Mexico"
+  },
+  {
+    "code": "fm",
+    "name": "Micronesia"
+  },
+  {
+    "code": "md",
+    "name": "Moldavië"
+  },
+  {
+    "code": "mc",
+    "name": "Monaco"
+  },
+  {
+    "code": "mn",
+    "name": "Mongolië"
+  },
+  {
+    "code": "me",
+    "name": "Montenegro"
+  },
+  {
+    "code": "ms",
+    "name": "Montserrat"
+  },
+  {
+    "code": "mz",
+    "name": "Mozambique"
+  },
+  {
+    "code": "mm",
+    "name": "Myanmar (Birma)"
+  },
+  {
+    "code": "na",
+    "name": "Namibië"
+  },
+  {
+    "code": "nr",
+    "name": "Nauru"
+  },
+  {
+    "code": "nl",
+    "name": "Nederland"
+  },
+  {
+    "code": "np",
+    "name": "Nepal"
+  },
+  {
+    "code": "ni",
+    "name": "Nicaragua"
+  },
+  {
+    "code": "nc",
+    "name": "Nieuw-Caledonië"
+  },
+  {
+    "code": "nz",
+    "name": "Nieuw-Zeeland"
+  },
+  {
+    "code": "ne",
+    "name": "Niger"
+  },
+  {
+    "code": "ng",
+    "name": "Nigeria"
+  },
+  {
+    "code": "nu",
+    "name": "Niue"
+  },
+  {
+    "code": "kp",
+    "name": "Noord-Korea"
+  },
+  {
+    "code": "mk",
+    "name": "Noord-Macedonië"
+  },
+  {
+    "code": "mp",
+    "name": "Noordelijke Marianen"
+  },
+  {
+    "code": "no",
+    "name": "Noorwegen"
+  },
+  {
+    "code": "nf",
+    "name": "Norfolk"
+  },
+  {
+    "code": "ug",
+    "name": "Oeganda"
+  },
+  {
+    "code": "ua",
+    "name": "Oekraïne"
+  },
+  {
+    "code": "uz",
+    "name": "Oezbekistan"
+  },
+  {
+    "code": "om",
+    "name": "Oman"
+  },
+  {
+    "code": "tl",
+    "name": "Oost-Timor"
+  },
+  {
+    "code": "at",
+    "name": "Oostenrijk"
+  },
+  {
+    "code": "pk",
+    "name": "Pakistan"
+  },
+  {
+    "code": "pw",
+    "name": "Palau"
+  },
+  {
+    "code": "ps",
+    "name": "Palestijnse gebieden"
+  },
+  {
+    "code": "pa",
+    "name": "Panama"
+  },
+  {
+    "code": "pg",
+    "name": "Papoea-Nieuw-Guinea"
+  },
+  {
+    "code": "py",
+    "name": "Paraguay"
+  },
+  {
+    "code": "pe",
+    "name": "Peru"
+  },
+  {
+    "code": "pn",
+    "name": "Pitcairneilanden"
+  },
+  {
+    "code": "pl",
+    "name": "Polen"
+  },
+  {
+    "code": "pt",
+    "name": "Portugal"
+  },
+  {
+    "code": "pr",
+    "name": "Puerto Rico"
+  },
+  {
+    "code": "qa",
+    "name": "Qatar"
+  },
+  {
+    "code": "re",
+    "name": "Réunion"
+  },
+  {
+    "code": "ro",
+    "name": "Roemenië"
+  },
+  {
+    "code": "ru",
+    "name": "Rusland"
+  },
+  {
+    "code": "rw",
+    "name": "Rwanda"
+  },
+  {
+    "code": "kn",
+    "name": "Saint Kitts en Nevis"
+  },
+  {
+    "code": "lc",
+    "name": "Saint Lucia"
+  },
+  {
+    "code": "vc",
+    "name": "Saint Vincent en de Grenadines"
+  },
+  {
+    "code": "bl",
+    "name": "Saint-Barthélemy"
+  },
+  {
+    "code": "mf",
+    "name": "Saint-Martin"
+  },
+  {
+    "code": "pm",
+    "name": "Saint-Pierre en Miquelon"
+  },
+  {
+    "code": "sb",
+    "name": "Salomonseilanden"
+  },
+  {
+    "code": "ws",
+    "name": "Samoa"
+  },
+  {
+    "code": "sm",
+    "name": "San Marino"
+  },
+  {
+    "code": "st",
+    "name": "Sao Tomé en Principe"
+  },
+  {
+    "code": "sa",
+    "name": "Saoedi-Arabië"
+  },
+  {
+    "code": "sn",
+    "name": "Senegal"
+  },
+  {
+    "code": "rs",
+    "name": "Servië"
+  },
+  {
+    "code": "sc",
+    "name": "Seychellen"
+  },
+  {
+    "code": "sl",
+    "name": "Sierra Leone"
+  },
+  {
+    "code": "sg",
+    "name": "Singapore"
+  },
+  {
+    "code": "sh",
+    "name": "Sint-Helena"
+  },
+  {
+    "code": "sx",
+    "name": "Sint-Maarten"
+  },
+  {
+    "code": "si",
+    "name": "Slovenië"
+  },
+  {
+    "code": "sk",
+    "name": "Slowakije"
+  },
+  {
+    "code": "sd",
+    "name": "Soedan"
+  },
+  {
+    "code": "so",
+    "name": "Somalië"
+  },
+  {
+    "code": "es",
+    "name": "Spanje"
+  },
+  {
+    "code": "sj",
+    "name": "Spitsbergen en Jan Mayen"
+  },
+  {
+    "code": "lk",
+    "name": "Sri Lanka"
+  },
+  {
+    "code": "sr",
+    "name": "Suriname"
+  },
+  {
+    "code": "sy",
+    "name": "Syrië"
+  },
+  {
+    "code": "tj",
+    "name": "Tadzjikistan"
+  },
+  {
+    "code": "tw",
+    "name": "Taiwan"
+  },
+  {
+    "code": "tz",
+    "name": "Tanzania"
+  },
+  {
+    "code": "th",
+    "name": "Thailand"
+  },
+  {
+    "code": "tg",
+    "name": "Togo"
+  },
+  {
+    "code": "tk",
+    "name": "Tokelau"
+  },
+  {
+    "code": "to",
+    "name": "Tonga"
+  },
+  {
+    "code": "tt",
+    "name": "Trinidad en Tobago"
+  },
+  {
+    "code": "td",
+    "name": "Tsjaad"
+  },
+  {
+    "code": "cz",
+    "name": "Tsjechië"
+  },
+  {
+    "code": "tn",
+    "name": "Tunesië"
+  },
+  {
+    "code": "tr",
+    "name": "Turkije"
+  },
+  {
+    "code": "tm",
+    "name": "Turkmenistan"
+  },
+  {
+    "code": "tc",
+    "name": "Turks- en Caicoseilanden"
+  },
+  {
+    "code": "tv",
+    "name": "Tuvalu"
+  },
+  {
+    "code": "uy",
+    "name": "Uruguay"
+  },
+  {
+    "code": "vu",
+    "name": "Vanuatu"
+  },
+  {
+    "code": "va",
+    "name": "Vaticaanstad"
+  },
+  {
+    "code": "ve",
+    "name": "Venezuela"
+  },
+  {
+    "code": "gb",
+    "name": "Verenigd Koninkrijk"
+  },
+  {
+    "code": "ae",
+    "name": "Verenigde Arabische Emiraten"
+  },
+  {
+    "code": "us",
+    "name": "Verenigde Staten"
+  },
+  {
+    "code": "vn",
+    "name": "Vietnam"
+  },
+  {
+    "code": "wf",
+    "name": "Wallis en Futuna"
+  },
+  {
+    "code": "eh",
+    "name": "Westelijke Sahara"
+  },
+  {
+    "code": "zm",
+    "name": "Zambia"
+  },
+  {
+    "code": "zw",
+    "name": "Zimbabwe"
+  },
+  {
+    "code": "za",
+    "name": "Zuid-Afrika"
+  },
+  {
+    "code": "gs",
+    "name": "Zuid-Georgia en Zuidelijke Sandwicheilanden"
+  },
+  {
+    "code": "kr",
+    "name": "Zuid-Korea"
+  },
+  {
+    "code": "ss",
+    "name": "Zuid-Soedan"
+  },
+  {
+    "code": "se",
+    "name": "Zweden"
+  },
+  {
+    "code": "ch",
+    "name": "Zwitserland"
+  }
+]

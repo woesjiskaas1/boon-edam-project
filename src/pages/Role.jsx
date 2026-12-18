@@ -4,6 +4,7 @@ import Button from "../components/atoms/Button";
 import ConfirmDialog from "../components/organisms/ConfirmDialog";
 import RoleEmployees from "../components/organisms/RoleEmployees";
 import EscoName from "../components/molecules/EscoName";
+import RoleDescription from "../components/molecules/RoleDescription";
 import "../styles/esco-search.css";
 import "../styles/employee.css";
 import "../styles/roles.css";
@@ -157,7 +158,7 @@ function Role({ jobRoles, skills, employees, onBack, onAddEmployee, onUpdateSkil
           <EscoName escoTitle={role.escoTitle}>
             <h1 id="role-title">{role.name}</h1>
           </EscoName>
-          <p>{role.description || "Geen omschrijving."}</p>
+          <RoleDescription role={role} full className="role-page-description" />
         </div>
       </header>
 

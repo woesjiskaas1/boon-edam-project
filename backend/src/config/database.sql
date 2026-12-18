@@ -1,6 +1,30 @@
 CREATE DATABASE IF NOT EXISTS test_db;
 USE test_db;
 
+CREATE TABLE IF NOT EXISTS country (
+    country_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    code CHAR(2) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+    UNIQUE KEY country_name_unique (name),
+    UNIQUE KEY country_code_unique (code)
+);
+
+CREATE TABLE IF NOT EXISTS location (
+    location_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    country_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    UNIQUE KEY location_name_per_country (country_id, name),
+    CONSTRAINT location_country_fk FOREIGN KEY (country_id) REFERENCES country(country_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS portal_invitation (
+    invitation_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    access_role_id VARCHAR(32) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS employee (
     employee_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     employee_number VARCHAR(50) UNIQUE NOT NULL,

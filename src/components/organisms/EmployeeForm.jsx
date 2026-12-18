@@ -2,6 +2,7 @@ import { useState } from "react";
 import Button from "../atoms/Button";
 import Select from "../atoms/Select";
 import CountrySelect from "../molecules/CountrySelect";
+import EmployeeRolePicker from "../molecules/EmployeeRolePicker";
 import FormField from "../molecules/FormField";
 import TagPicker from "../molecules/TagPicker";
 import "../../styles/add-employee.css";
@@ -42,10 +43,12 @@ export default function EmployeeForm({ employeeRoles, skills, countries, locatio
     (location) => location.country === formData.country
   );
   const previewRoles = employeeRoles.filter((role) => formData.roleIds.includes(role.id));
+  const availableRoles = employeeRoles.filter((role) => !formData.roleIds.includes(role.id));
   const previewSkills = skills.filter((skill) => formData.skillIds.includes(skill.id));
 
   // Bij het kiezen van rollen vullen we de gecombineerde standaardskills in.
   const handleRoleToggle = (roleId) => {
+    setErrors((current) => ({ ...current, roleIds: "" }));
     setFormData((current) => {
       const roleIds = current.roleIds.includes(roleId)
         ? current.roleIds.filter((id) => id !== roleId)
@@ -101,7 +104,7 @@ export default function EmployeeForm({ employeeRoles, skills, countries, locatio
       newErrors.email = "Vul een geldig e-mailadres in.";
     }
 
-    if (formData.roleIds.length === 0) {
+    if (previewRoles.length === 0) {
       newErrors.roleIds = "Kies minimaal één rol.";
     }
 
@@ -123,7 +126,8 @@ export default function EmployeeForm({ employeeRoles, skills, countries, locatio
     setSaveError("");
 
     try {
-      await onSave(formData);
+      const roleIds = formData.roleIds.filter((id) => previewRoles.some((role) => role.id === id));
+      await onSave({ ...formData, roleIds });
     } catch (error) {
       setSaveError(error.message);
     } finally {
@@ -200,14 +204,12 @@ export default function EmployeeForm({ employeeRoles, skills, countries, locatio
 
       <h2 className="form-section-title">Rollen en skills</h2>
       <div className="form-stack">
-        <TagPicker
-          label="Rollen"
-          hint="Een medewerker kan meerdere rollen hebben."
-          placeholder="Zoek een rol..."
-          selectedItems={previewRoles}
-          options={employeeRoles}
+        <EmployeeRolePicker
+          hint="Kies minimaal één organisatierol. Een medewerker kan meerdere rollen hebben."
+          selectedRoles={previewRoles}
+          availableRoles={availableRoles}
           onSelect={handleRoleToggle}
-          onRemove={handleRoleToggle}
+          onRemove={(role) => handleRoleToggle(role.id)}
           error={errors.roleIds}
         />
 
@@ -233,7 +235,7 @@ export default function EmployeeForm({ employeeRoles, skills, countries, locatio
           Annuleren
         </Button>
         <Button type="submit" variant="primary" disabled={isSaving}>
-          {isSaving ? "Bezig met opslaan..." : "Medewerker opslaan"}
+          {isSaving ? "Bezig met opslaan..." : "Opslaan"}
         </Button>
       </div>
     </form>

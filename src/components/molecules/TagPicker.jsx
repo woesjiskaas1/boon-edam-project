@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import Button from "../atoms/Button";
 import Input from "../atoms/Input";
 
@@ -8,25 +8,33 @@ function TagPicker({
   label,
   hint,
   placeholder,
-  selectedItems,
+  selectedItems = [],
   options,
   onSelect,
   onRemove,
   error,
+  getSearchText = (item) => item.name,
+  renderOption = (item) => item.name,
+  isBusy = false,
 }) {
   const [query, setQuery] = useState("");
+  const fieldId = useId();
+  const inputRef = useRef(null);
+  const descriptionIds = [hint && `${fieldId}-hint`, error && `${fieldId}-error`].filter(Boolean).join(" ");
   const selectedIds = new Set(selectedItems.map((item) => item.id));
 
   // Alleen wat nog niet gekozen is en past bij wat je typt.
   // Hoofdletters maken niet uit: "hr" vindt ook "HR Manager".
   const search = query.trim().toLowerCase();
   const available = options.filter(
-    (item) => !selectedIds.has(item.id) && item.name.toLowerCase().includes(search)
+    (item) => !selectedIds.has(item.id) && getSearchText(item).toLowerCase().includes(search)
   );
 
   const choose = (id) => {
+    if (isBusy) return;
     onSelect?.(id);
     setQuery("");
+    inputRef.current?.focus();
   };
 
   // Enter = de eerste keuze uit de lijst nemen.
@@ -42,8 +50,8 @@ function TagPicker({
 
   return (
     <div className="tag-picker-field">
-      <span className="tag-picker-label">{label}</span>
-      {hint && <p className="tag-picker-hint">{hint}</p>}
+      <label className="tag-picker-label" htmlFor={fieldId}>{label}</label>
+      {hint && <p id={`${fieldId}-hint`} className="tag-picker-hint">{hint}</p>}
 
       <div className="tag-picker">
         <ul className="tag-picker-chips">
@@ -62,10 +70,13 @@ function TagPicker({
         </ul>
 
         <Input
+          id={fieldId}
+          ref={inputRef}
           type="text"
           className="tag-picker-input"
           placeholder={placeholder}
-          aria-label={label}
+          aria-describedby={descriptionIds || undefined}
+          aria-invalid={error ? true : undefined}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -75,8 +86,8 @@ function TagPicker({
           <ul className="tag-picker-menu">
             {available.map((item) => (
               <li key={item.id}>
-                <Button className="tag-picker-option" onClick={() => choose(item.id)}>
-                  {item.name}
+                <Button className="tag-picker-option" onClick={() => choose(item.id)} disabled={isBusy}>
+                  {renderOption(item)}
                 </Button>
               </li>
             ))}
@@ -87,7 +98,7 @@ function TagPicker({
         )}
       </div>
 
-      {error && <span className="form-error">{error}</span>}
+      {error && <span id={`${fieldId}-error`} className="form-error">{error}</span>}
     </div>
   );
 }

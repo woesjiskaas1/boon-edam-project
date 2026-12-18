@@ -48,8 +48,7 @@ function Employee({
   const [skillRows, setSkillRows] = useState([]);
   const [skillsError, setSkillsError] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
-  // Rol toevoegen: het id uit de keuzelijst.
-  const [roleToAdd, setRoleToAdd] = useState("");
+  const [isAddingRole, setIsAddingRole] = useState(false);
   const [roleError, setRoleError] = useState("");
   // Wat je wilt weghalen; zolang dit niet null is, staat het venster open.
   const [pendingRemoval, setPendingRemoval] = useState(null);
@@ -153,19 +152,20 @@ function Employee({
   };
 
   // ---------- Rollen ----------
-  const addRole = async () => {
-    const role = jobRoles.find((item) => String(item.id) === roleToAdd);
-    if (!role) {
+  const addRole = async (roleId) => {
+    const role = otherRoles.find((item) => item.id === roleId);
+    if (!role || isAddingRole) {
       return;
     }
+    setIsAddingRole(true);
     setRoleError("");
     try {
       await onAddRole(employee, role);
-      setRoleToAdd("");
-      // De backend geeft de medewerker ook de standaard skills van de rol.
-      setSkillRows(await getEmployeeSkills(databaseId));
+      await getEmployeeSkills(databaseId).then(setSkillRows, (error) => setSkillsError(error.message));
     } catch (error) {
       setRoleError(error.message);
+    } finally {
+      setIsAddingRole(false);
     }
   };
 
@@ -228,23 +228,19 @@ function Employee({
           <p>Bekijk de gegevens, rollen, skills en behaalde certificaten van deze medewerker.</p>
         </div>
         {editForm === null && (
-          <div className="employees-header-actions">
-            <Button variant="secondary" onClick={startEditing}>
-              Gegevens bewerken
-            </Button>
-            <Button
-              variant="secondary"
-              className="employee-delete-button"
-              onClick={() => setIsDeleteDialogOpen(true)}
-            >
-              Medewerker verwijderen
-            </Button>
-          </div>
+          <Button
+            variant="secondary"
+            className="employee-delete-button"
+            onClick={() => setIsDeleteDialogOpen(true)}
+          >
+            Medewerker verwijderen
+          </Button>
         )}
       </header>
 
       <EmployeeDetails
         employee={employee}
+        onEdit={startEditing}
         editForm={editForm && (
           <EmployeeEditForm
             values={editForm}
@@ -264,9 +260,8 @@ function Employee({
         <EmployeeRoles
           roles={employeeRoles}
           otherRoles={otherRoles}
-          roleToAdd={roleToAdd}
           error={roleError}
-          onRoleToAddChange={setRoleToAdd}
+          isAdding={isAddingRole}
           onAdd={addRole}
           onRequestRemove={(role) => setPendingRemoval({ type: "role", item: role })}
         />
@@ -313,6 +308,9 @@ function Employee({
             {pendingRemoval.type === "role" ? "rol" : "skill"}{" "}
             <strong>{pendingRemoval.item.name}</strong> niet meer.
           </p>
+          {pendingRemoval.type === "role" && employee.roleIds?.length === 1 && (
+            <p>Daarna staat deze medewerker onder ‘Medewerkers zonder rol’.</p>
+          )}
         </ConfirmDialog>
       )}
 

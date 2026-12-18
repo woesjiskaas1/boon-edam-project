@@ -22,14 +22,22 @@ const initialRegistry = {
 
 export function readPortalRegistry(storage) {
   try {
-    const saved = JSON.parse((storage ?? window.sessionStorage).getItem(registryKey));
+    const activeStorage = storage ?? window.localStorage;
+    const raw = activeStorage.getItem(registryKey) ?? (!storage ? window.sessionStorage.getItem(registryKey) : null);
+    const saved = JSON.parse(raw);
     if (
       Array.isArray(saved?.portalUsers) && saved.portalUsers.length > 0 &&
       Array.isArray(saved.invitations) &&
       saved.portalUsers.every((user) => Number.isInteger(user?.id) && typeof user.name === "string" &&
         typeof user.email === "string" && getAccessRole(user.accessRoleId)) &&
       saved.invitations.every((invitation) => typeof invitation?.email === "string" && getAccessRole(invitation.accessRoleId))
-    ) return saved;
+    ) {
+      if (!storage) {
+        window.localStorage.setItem(registryKey, JSON.stringify(saved));
+        window.sessionStorage.removeItem(registryKey);
+      }
+      return saved;
+    }
   } catch {
     // Bij geblokkeerde of ongeldige opslag gebruiken we de oorspronkelijke demoaccounts.
   }
@@ -38,9 +46,18 @@ export function readPortalRegistry(storage) {
 
 export function writePortalRegistry(registry, storage) {
   try {
-    (storage ?? window.sessionStorage).setItem(registryKey, JSON.stringify(registry));
+    if (storage) {
+      storage.setItem(registryKey, JSON.stringify(registry));
+      return;
+    }
+    window.localStorage.setItem(registryKey, JSON.stringify(registry));
+    window.sessionStorage.removeItem(registryKey);
   } catch {
-    // De demo blijft bruikbaar als de browser sessieopslag blokkeert.
+    try {
+      if (!storage) window.sessionStorage.setItem(registryKey, JSON.stringify(registry));
+    } catch {
+      // Keep the in-memory registry available when browser storage is blocked.
+    }
   }
 }
 

@@ -7,6 +7,7 @@
 // In de front-end: land = { id, code, name }, vestiging = { id, name, country }
 // (country = de naam van het land, zoals overal in het portaal).
 import { sendJson } from "./employeeService.js";
+import { findCountryCode } from "../utils/worldCountries.js";
 
 const API_URL = "/api";
 
@@ -34,7 +35,7 @@ async function remove(path) {
 
 const countryFromDatabase = (row) => ({
   id: String(row.country_id),
-  code: String(row.code ?? "").toLowerCase(),
+  code: String(row.code || findCountryCode(row.name) || "").toLowerCase(),
   name: row.name,
 });
 
