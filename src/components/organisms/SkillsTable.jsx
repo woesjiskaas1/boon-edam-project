@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "../atoms/Button";
 import Pagination from "../molecules/Pagination";
 import SkillCategoryFilter from "../molecules/SkillCategoryFilter";
@@ -33,7 +33,9 @@ export default function SkillsTable({
   const endIndex = Math.min(startIndex + SKILLS_PER_PAGE, sortedSkills.length);
   const pageSkills = sortedSkills.slice(startIndex, endIndex);
 
-  if (currentPage > totalPages) setCurrentPage(totalPages);
+  useEffect(() => {
+    setCurrentPage((current) => Math.min(current, totalPages));
+  }, [totalPages]);
 
   const certificatesBySkill = new Map();
   for (const certificate of [...(certificates ?? [])].sort((first, second) => first.name.localeCompare(second.name, "nl"))) {
@@ -60,7 +62,9 @@ export default function SkillsTable({
     ? (sort.direction === "ascending" ? "↑" : "↓")
     : "↕";
   const sortDescription = sorts.map((sort, index) => {
-    const direction = sort.direction === "ascending" ? "Oplopend" : "Aflopend";
+    const direction = sort.direction === "ascending"
+      ? sort.column === "name" ? "A–Z" : "laag naar hoog"
+      : sort.column === "name" ? "Z–A" : "hoog naar laag";
     return `${index === 0 ? "Eerst" : "daarna bij gelijke waarden"} op ${sort.column === "name" ? nameLabel.toLocaleLowerCase("nl") : "aantal medewerkers"} (${direction})`;
   }).join(", ");
 
